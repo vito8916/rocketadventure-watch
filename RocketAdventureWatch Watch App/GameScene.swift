@@ -7,6 +7,7 @@ final class GameScene: SKScene {
     var onUpdate: ((Mission) -> Void)?
     var onFinish: ((Mission) -> Void)?
     var onFire: (() -> Void)?
+    var onEffect: ((GameAudio.Effect) -> Void)?
     var haptics = true
     var steering: CGFloat = 0
     private let rocket = SKNode()
@@ -224,6 +225,7 @@ final class GameScene: SKScene {
                         obstacles[i].health -= 1
                         if obstacles[i].health == 0 {
                             burst(at: node.position, color: .magenta)
+                            onEffect?(.explosion)
                             if obstacles[i].fragmentsOnDestroy {
                                 spawnFragments(at: node.position)
                             }
@@ -240,6 +242,7 @@ final class GameScene: SKScene {
                 if impact != .ignored {
                     node.removeFromParent()
                     burst(at: node.position, color: impact == .shield ? .cyan : .orange)
+                    onEffect?(impact == .shield ? .shield : .impact)
                     if impact == .shield {
                         shield.removeAllActions()
                         shield.alpha = 1
@@ -260,6 +263,7 @@ final class GameScene: SKScene {
         if hudClock > 0.1 || mission.finished { onUpdate?(mission); hudClock = 0 }
         if mission.finished {
             if mission.arrived { mission.reward(100) }
+            if mission.arrived { onEffect?(.confirm) }
             if haptics { WKInterfaceDevice.current().play(mission.arrived ? .success : .failure) }
             onFinish?(mission)
         }

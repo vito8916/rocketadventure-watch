@@ -11,6 +11,8 @@ struct ContentView: View {
     @AppStorage("hapticsEnabled") private var haptics = true
     @AppStorage("musicEnabled") private var musicEnabled = true
     @AppStorage("soundEffectsEnabled") private var soundEffectsEnabled = true
+    @AppStorage("musicVolume") private var musicVolume = 0.35
+    @AppStorage("effectVolume") private var effectVolume = 0.65
     @AppStorage("hullLevel") private var hullLevel = 0
     @AppStorage("laserLevel") private var laserLevel = 0
     @AppStorage("shieldLevel") private var shieldLevel = 0
@@ -50,6 +52,8 @@ struct ContentView: View {
         .onChange(of: paused) { _, _ in syncAudio() }
         .onChange(of: musicEnabled) { _, _ in syncAudio() }
         .onChange(of: soundEffectsEnabled) { _, _ in syncAudio() }
+        .onChange(of: musicVolume) { _, _ in syncAudio() }
+        .onChange(of: effectVolume) { _, _ in syncAudio() }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { notification in
             guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
@@ -358,20 +362,30 @@ struct ContentView: View {
         case .laser: laserLevel += 1
         case .shield: shieldLevel += 1
         }
+        audio.play(.upgrade)
     }
 
     private var guide: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("FLIGHT GUIDE").font(.system(size: 17, weight: .black, design: .rounded))
-                Text("Turn the Crown or drag to steer. Reach Candy Planet in two minutes.")
-                Text("LASER: always equipped. Fires automatically at destructible targets ahead, then recharges for 0.5 seconds. FIRING flashes when a shot launches.")
-                Text("SHIELD: blocks one collision, then recharges for 8 seconds. Another hit while it recharges costs one heart. Firing never drains your shield.")
+                Text("Turn the Crown or drag to steer. Reach your chosen planet in two minutes.")
+                Text("LASER: always equipped. Fires automatically at destructible targets ahead. Its base recharge is 0.5 seconds; Rocket Lab upgrades make it faster. FIRING flashes when a shot launches.")
+                Text("SHIELD: blocks one collision, then recharges. Its base recharge is 8 seconds; upgrades make it faster. Another hit while it recharges costs one heart. Firing never drains your shield.")
                 Text("The dotted rings fill as each system recharges. READY means it can act; a countdown means it is recharging.")
                 Text("Avoid orange-rimmed rocks and lollipops: lasers cannot destroy them.")
+                Text("The asteroid field gets busier and faster as you approach your destination.")
                 Text("Earn Stardust by destroying obstacles, narrowly dodging them, and arriving safely.")
                 Toggle("Music", isOn: $musicEnabled).tint(cyan)
+                if musicEnabled {
+                    Text("Music volume")
+                    Slider(value: $musicVolume, in: 0...1).tint(cyan)
+                }
                 Toggle("Sound effects", isOn: $soundEffectsEnabled).tint(cyan)
+                if soundEffectsEnabled {
+                    Text("Effects volume")
+                    Slider(value: $effectVolume, in: 0...1).tint(cyan)
+                }
                 Toggle("Haptics", isOn: $haptics).tint(cyan)
                 Text("BANK  ✦ \(totalStardust)").foregroundStyle(cyan)
                 if candyDiscovered { Text("Candy Planet discovered ✓").foregroundStyle(cyan) }
@@ -383,11 +397,13 @@ struct ContentView: View {
     private func syncAudio() {
         audio.update(track: screen == .flight ? .journey : .welcome,
                      musicEnabled: musicEnabled, effectsEnabled: soundEffectsEnabled,
+                     musicVolume: musicVolume, effectVolume: effectVolume,
                      audible: scenePhase == .active && !audioInterrupted && (screen != .flight || !paused))
     }
 
     private func launch() {
         audioInterrupted = false
+        audio.play(.confirm)
         audio.restartJourney()
         let newScene = GameScene(size: CGSize(width: 198, height: 242))
         newScene.mission = Mission(route: selectedRoute, hullLevel: hullLevel, laserLevel: laserLevel, shieldLevel: shieldLevel)
@@ -395,7 +411,8 @@ struct ContentView: View {
         newScene.scaleMode = .resizeFill
         newScene.prepare()
         newScene.haptics = haptics
-        newScene.onFire = { [audio] in audio.playFire() }
+        newScene.onFire = { [audio] in audio.play(.fire) }
+        newScene.onEffect = { [audio] effect in audio.play(effect) }
         newScene.onUpdate = { mission = $0 }
         newScene.onFinish = { finish($0) }
         mission = newScene.mission

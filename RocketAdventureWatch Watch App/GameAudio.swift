@@ -5,15 +5,19 @@ import OSLog
 @MainActor
 final class GameAudio {
     enum Track: String { case welcome = "welcome-song", journey = "level-1-song" }
+    enum Effect: String { case fire = "fire-sound", impact, explosion, shield, upgrade, confirm }
     private let logger = Logger(subsystem: "flatsqr.RocketAdventureWatch", category: "Audio")
     private var music: AVAudioPlayer?
-    private var fire: AVAudioPlayer?
+    private var effects: [Effect: AVAudioPlayer] = [:]
     private var currentTrack: Track?
     private var sessionActive = false
     private var effectsAllowed = false
+    private var effectVolume: Float = 0.65
 
-    func update(track: Track, musicEnabled: Bool, effectsEnabled: Bool, audible: Bool) {
-        effectsAllowed = effectsEnabled && audible && track == .journey
+    func update(track: Track, musicEnabled: Bool, effectsEnabled: Bool,
+                musicVolume: Double, effectVolume: Double, audible: Bool) {
+        effectsAllowed = effectsEnabled && audible
+        self.effectVolume = Float(max(0, min(1, effectVolume)))
         guard audible && (musicEnabled || effectsAllowed) else {
             suspend()
             return
@@ -25,36 +29,45 @@ final class GameAudio {
                 try session.setActive(true)
                 sessionActive = true
             }
-            if !effectsAllowed { fire?.stop() }
-            if effectsAllowed && fire == nil {
-                fire = try makePlayer(name: "fire-sound", extension: "mp3")
-                fire?.volume = 0.65
-            }
+            if !effectsAllowed { effects.values.forEach { $0.stop() } }
+            effects.values.forEach { $0.volume = self.effectVolume }
             guard musicEnabled else { music?.pause(); return }
             if currentTrack != track || music == nil {
                 music?.stop()
                 music = nil
                 music = try makePlayer(name: track.rawValue, extension: track == .welcome ? "mp3" : "wav")
                 music?.numberOfLoops = -1
-                music?.volume = 0.35
                 currentTrack = track
             }
+            music?.volume = Float(max(0, min(1, musicVolume)))
             if music?.isPlaying == false { music?.play() }
         } catch {
             logger.error("Unable to prepare game audio: \(error.localizedDescription, privacy: .public)")
         }
     }
 
-    func playFire() {
-        guard sessionActive, effectsAllowed, let fire else { return }
-        fire.currentTime = 0
-        fire.play()
+    func play(_ effect: Effect) {
+        guard sessionActive, effectsAllowed else { return }
+        do {
+            let player: AVAudioPlayer
+            if let cached = effects[effect] {
+                player = cached
+            } else {
+                player = try makePlayer(name: effect.rawValue, extension: effect == .fire ? "mp3" : "wav")
+                effects[effect] = player
+            }
+            player.volume = effectVolume
+            player.currentTime = 0
+            player.play()
+        } catch {
+            logger.error("Unable to play \(effect.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     func suspend() {
         effectsAllowed = false
         music?.pause()
-        fire?.stop()
+        effects.values.forEach { $0.stop() }
         guard sessionActive else { return }
         do {
             try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
