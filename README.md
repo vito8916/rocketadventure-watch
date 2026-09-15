@@ -51,7 +51,7 @@ Includes the Earth-to-Candy route, three Candy obstacle variants, independent au
 
 The supplied assets are copied into the app, so the build does not depend on the external assets folder. Images live in `Assets.xcassets`; audio lives in `Audio`. Originals are unchanged.
 
-- `main-rocket.png`: ship in flight, welcome screen, and unsuccessful flight results.
+- `main-rocket.svg`: vector ship in flight, welcome screen, and unsuccessful flight results.
 - `rocket-flames.png`: animated engine flame.
 - `flame-particle-small.png` and `flame-particle-large.png`: lightweight exhaust particles.
 - `welcome-song.mp3`: loops in mission control, the guide, and results.
