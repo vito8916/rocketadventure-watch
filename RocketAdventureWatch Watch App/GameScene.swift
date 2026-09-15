@@ -5,10 +5,11 @@ final class GameScene: SKScene {
     var mission = Mission()
     var onUpdate: ((Mission) -> Void)?
     var onFinish: ((Mission) -> Void)?
+    var onFire: (() -> Void)?
     var haptics = true
     var steering: CGFloat = 0
     private let rocket = SKNode()
-    private let shield = SKShapeNode(circleOfRadius: 18)
+    private let shield = SKShapeNode(circleOfRadius: 23)
     private var obstacles: [Obstacle] = []
     private var shots: [SKShapeNode] = []
     private var stars: [SKShapeNode] = []
@@ -66,26 +67,39 @@ final class GameScene: SKScene {
         rings.zRotation = -.pi / 7
         candyPlanet.addChild(rings)
         addChild(candyPlanet)
-        let body = SKShapeNode(path: polygon([CGPoint(x: 0, y: 18), CGPoint(x: 8, y: 2), CGPoint(x: 7, y: -12), CGPoint(x: -7, y: -12), CGPoint(x: -8, y: 2)]))
-        body.fillColor = .white
-        body.strokeColor = .cyan
+        let rocketTexture = SKTexture(imageNamed: "main-rocket")
+        let body = SKSpriteNode(texture: rocketTexture)
+        let aspect = rocketTexture.size().height / max(1, rocketTexture.size().width)
+        body.size = CGSize(width: 24, height: 24 * aspect)
         rocket.addChild(body)
-        for side: CGFloat in [-1, 1] {
-            let fin = SKShapeNode(path: polygon([CGPoint(x: side * 6, y: 0), CGPoint(x: side * 13, y: -13), CGPoint(x: side * 5, y: -9)]))
-            fin.fillColor = .magenta
-            fin.strokeColor = .clear
-            rocket.addChild(fin)
-        }
-        let window = SKShapeNode(circleOfRadius: 3.5)
-        window.fillColor = .cyan
-        window.strokeColor = .clear
-        window.position.y = 3
-        rocket.addChild(window)
-        let flame = SKShapeNode(path: polygon([CGPoint(x: -5, y: -12), CGPoint(x: 0, y: -27), CGPoint(x: 5, y: -12)]))
-        flame.fillColor = .orange
-        flame.strokeColor = .yellow
-        flame.run(.repeatForever(.sequence([.scaleY(to: 0.7, duration: 0.12), .scaleY(to: 1, duration: 0.12)])))
+
+        let flame = SKSpriteNode(imageNamed: "rocket-flames")
+        flame.size = CGSize(width: 9, height: 18)
+        flame.anchorPoint = CGPoint(x: 0.5, y: 1)
+        flame.position.y = -body.size.height / 2 + 2
+        flame.zPosition = -1
+        flame.run(.repeatForever(.sequence([
+            .scaleY(to: 0.7, duration: 0.12), .scaleY(to: 1, duration: 0.12)
+        ])))
         rocket.addChild(flame)
+        for name in ["flame-particle-small", "flame-particle-large"] {
+            let exhaust = SKEmitterNode()
+            exhaust.particleTexture = SKTexture(imageNamed: name)
+            exhaust.particleBirthRate = 8
+            exhaust.particleLifetime = 0.35
+            exhaust.particleLifetimeRange = 0.1
+            exhaust.particleSpeed = 35
+            exhaust.particleSpeedRange = 10
+            exhaust.emissionAngle = -.pi / 2
+            exhaust.emissionAngleRange = 0.2
+            exhaust.particleScale = 0.1
+            exhaust.particleScaleSpeed = -0.15
+            exhaust.particleAlphaSpeed = -2
+            exhaust.particlePositionRange = CGVector(dx: 5, dy: 0)
+            exhaust.position.y = flame.position.y - 12
+            exhaust.zPosition = -2
+            rocket.addChild(exhaust)
+        }
         shield.strokeColor = .cyan
         shield.lineWidth = 2
         shield.glowWidth = 3
@@ -139,14 +153,15 @@ final class GameScene: SKScene {
         }
         // Fire only at a destructible target in the forward corridor.
         if obstacles.contains(where: {
-            $0.health > 0 && $0.node.position.y > rocket.position.y + 22 &&
+            $0.health > 0 && $0.node.position.y > rocket.position.y + 28 &&
             $0.node.position.y < size.height - 35 && abs($0.node.position.x - rocket.position.x) < $0.radius + 2
         }) && mission.fire() {
+            onFire?()
             let shot = SKShapeNode(rectOf: CGSize(width: 3, height: 11), cornerRadius: 1.5)
             shot.fillColor = .cyan
             shot.strokeColor = .white
             shot.glowWidth = 2
-            shot.position = CGPoint(x: rocket.position.x, y: rocket.position.y + 20)
+            shot.position = CGPoint(x: rocket.position.x, y: rocket.position.y + 25)
             addChild(shot)
             shots.append(shot)
             // The muzzle flash makes the automatic shot visible on the ship as well.
@@ -154,7 +169,7 @@ final class GameScene: SKScene {
             flash.fillColor = .cyan
             flash.strokeColor = .white
             flash.glowWidth = 4
-            flash.position = CGPoint(x: 0, y: 21)
+            flash.position = CGPoint(x: 0, y: 25)
             rocket.addChild(flash)
             flash.run(.sequence([.fadeOut(withDuration: 0.15), .removeFromParent()]))
         }

@@ -1,5 +1,6 @@
 import SwiftUI
 import SpriteKit
+import AVFAudio
 
 struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
@@ -8,6 +9,10 @@ struct ContentView: View {
     @AppStorage("totalStardust") private var totalStardust = 0
     @AppStorage("candyDiscovered") private var candyDiscovered = false
     @AppStorage("hapticsEnabled") private var haptics = true
+    @AppStorage("musicEnabled") private var musicEnabled = true
+    @AppStorage("soundEffectsEnabled") private var soundEffectsEnabled = true
+    @State private var audio = GameAudio()
+    @State private var audioInterrupted = false
     @State private var scene: GameScene?
     @State private var mission = Mission()
     @State private var screen: Screen = .menu
@@ -30,6 +35,26 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active && screen == .flight { pause() }
+            syncAudio()
+        }
+        .onAppear { syncAudio() }
+        .onDisappear { audio.suspend() }
+        .onChange(of: screen) { _, _ in syncAudio() }
+        .onChange(of: paused) { _, _ in syncAudio() }
+        .onChange(of: musicEnabled) { _, _ in syncAudio() }
+        .onChange(of: soundEffectsEnabled) { _, _ in syncAudio() }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.didBecomeInactiveNotification)) { notification in
+            guard let context = notification.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext,
+                  context.source == .system else { return }
+            audioInterrupted = true
+            if screen == .flight { pause() }
+            audio.suspend()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.resumptionRecommendationNotification)) { notification in
+            guard let context = notification.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext,
+                  context.recommendation == .shouldResume else { return }
+            audioInterrupted = false
+            syncAudio()
         }
     }
 
@@ -44,7 +69,9 @@ struct ContentView: View {
                     .multilineTextAlignment(.center).lineSpacing(-3)
                 HStack(spacing: 14) {
                     Text("🌎").font(.system(size: 26))
-                    Image(systemName: "arrow.right").foregroundStyle(cyan)
+                    Image("main-rocket")
+                        .resizable().scaledToFit().frame(width: 21, height: 36)
+                        .accessibilityLabel("Your rocket")
                     Text("🍭").font(.system(size: 26))
                 }
                 Text("Earth → Candy Planet")
@@ -52,6 +79,7 @@ struct ContentView: View {
                 Button(action: launch) {
                     Label("Launch", systemImage: "paperplane.fill").fontWeight(.bold)
                 }.tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
+                musicButton
                 Button("Flight guide") { screen = .guide }
                     .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
                 if bestProgress > 0 {
@@ -170,17 +198,34 @@ struct ContentView: View {
         }
     }
 
+    private var musicButton: some View {
+        Button {
+            musicEnabled.toggle()
+        } label: {
+            Label(musicEnabled ? "Mute music" : "Unmute music",
+                  systemImage: musicEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+                .font(.system(size: 11, weight: .medium))
+                .frame(maxWidth: .infinity, minHeight: 32)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(cyan)
+        .accessibilityValue(musicEnabled ? "Music on" : "Music muted")
+    }
+
     private var pauseOverlay: some View {
         ZStack {
             Color.black.opacity(0.85).ignoresSafeArea()
             VStack(spacing: 10) {
                 Text("FLIGHT PAUSED").font(.system(size: 15, weight: .black, design: .rounded))
                 Button("Resume") {
+                    audioInterrupted = false
                     scene?.resetClock()
                     scene?.isPaused = false
                     paused = false
                     steeringFocused = true
                 }.tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
+                musicButton
                 Button("End flight") { finish(scene?.mission ?? mission) }
                     .buttonStyle(.plain).font(.footnote).foregroundStyle(.secondary)
             }.padding(12)
@@ -190,7 +235,11 @@ struct ContentView: View {
     private var results: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text(mission.arrived ? "🍭" : "🚀").font(.system(size: 35))
+                if mission.arrived {
+                    Text("🍭").font(.system(size: 35))
+                } else {
+                    Image("main-rocket").resizable().scaledToFit().frame(height: 40)
+                }
                 Text(mission.arrived ? "CANDY PLANET\nDISCOVERED" : "FLIGHT COMPLETE")
                     .font(.system(size: 17, weight: .black, design: .rounded))
                     .multilineTextAlignment(.center)
@@ -226,6 +275,8 @@ struct ContentView: View {
                 Text("The dotted rings fill as each system recharges. READY means it can act; a countdown means it is recharging.")
                 Text("Avoid orange-rimmed rocks and lollipops: lasers cannot destroy them.")
                 Text("Earn Stardust by destroying obstacles, narrowly dodging them, and arriving safely.")
+                Toggle("Music", isOn: $musicEnabled).tint(cyan)
+                Toggle("Sound effects", isOn: $soundEffectsEnabled).tint(cyan)
                 Toggle("Haptics", isOn: $haptics).tint(cyan)
                 Text("BANK  ✦ \(totalStardust)").foregroundStyle(cyan)
                 if candyDiscovered { Text("Candy Planet discovered ✓").foregroundStyle(cyan) }
@@ -234,11 +285,20 @@ struct ContentView: View {
         }
     }
 
+    private func syncAudio() {
+        audio.update(track: screen == .flight ? .journey : .welcome,
+                     musicEnabled: musicEnabled, effectsEnabled: soundEffectsEnabled,
+                     audible: scenePhase == .active && !audioInterrupted && (screen != .flight || !paused))
+    }
+
     private func launch() {
+        audioInterrupted = false
+        audio.restartJourney()
         let newScene = GameScene(size: CGSize(width: 198, height: 242))
         newScene.scaleMode = .resizeFill
         newScene.prepare()
         newScene.haptics = haptics
+        newScene.onFire = { [audio] in audio.playFire() }
         newScene.onUpdate = { mission = $0 }
         newScene.onFinish = { finish($0) }
         mission = Mission()

@@ -23,6 +23,7 @@ Mission records, total Stardust, Candy discovery, and haptic preference persist 
 - `Mission.swift`: deterministic weapon/shield recharge, health, distance, and reward rules.
 - `GameScene.swift`: procedural scenery, obstacles, steering, targeting, projectiles, collision checks, and effects.
 - `ContentView.swift`: launch screen, guide, HUD, lifecycle pause, results, and local records.
+- `GameAudio.swift`: looping screen music, laser sound, mute preferences, and audio session handling.
 - `Tests/main.swift`: executable checks for core mission rules.
 
 ## Verify
@@ -44,4 +45,17 @@ Verified: watchOS simulator Debug build, simulator installation and launch, and 
 
 ## Prototype scope
 
-Includes the Earth-to-Candy route, three Candy obstacle variants, independent automatic weapons/shields, and saved records. Art currently mixes procedural shapes with emoji. Additional worlds, purchasable upgrades, sound, final artwork, and an App Store icon are future work.
+Includes the Earth-to-Candy route, three Candy obstacle variants, independent automatic weapons/shields, and saved records. Your supplied rocket, flame, and two particle images replace the prototype ship. Other scenery still mixes procedural shapes with emoji. Additional worlds, purchasable upgrades, remaining artwork, and an App Store icon are future work.
+
+## Custom assets and audio
+
+The supplied assets are copied into the app, so the build does not depend on the external assets folder. Images live in `Assets.xcassets`; audio lives in `Audio`. Originals are unchanged.
+
+- `main-rocket.png`: ship in flight, welcome screen, and unsuccessful flight results.
+- `rocket-flames.png`: animated engine flame.
+- `flame-particle-small.png` and `flame-particle-large.png`: lightweight exhaust particles.
+- `welcome-song.mp3`: loops in mission control, the guide, and results.
+- `level-1-song.wav`: loops during flight; pauses and resumes with the mission.
+- `fire-sound.mp3`: plays once per actual laser shot.
+
+Music and sound effects have separate saved toggles in Flight guide. Audio pauses when the app is inactive; no background audio mode is enabled. Interruptions pause an active flight, which requires manual resume. Playback volume and output routing still need verification on a physical Watch. All three bundled audio files were verified to decode successfully.
