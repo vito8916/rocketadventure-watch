@@ -14,6 +14,7 @@ struct ContentView: View {
     @AppStorage("hullLevel") private var hullLevel = 0
     @AppStorage("laserLevel") private var laserLevel = 0
     @AppStorage("shieldLevel") private var shieldLevel = 0
+    @AppStorage("rocketSkin") private var rocketSkinRaw = RocketSkin.classic.rawValue
     @State private var audio = GameAudio()
     @State private var audioInterrupted = false
     @State private var scene: GameScene?
@@ -26,6 +27,7 @@ struct ContentView: View {
 
     private enum Screen { case menu, flight, results, guide, lab }
     private let cyan = Color(red: 0.35, green: 0.95, blue: 0.94)
+    private var rocketSkin: RocketSkin { RocketSkin(rawValue: rocketSkinRaw) ?? .classic }
 
     var body: some View {
         ZStack {
@@ -73,7 +75,7 @@ struct ContentView: View {
                     .multilineTextAlignment(.center).lineSpacing(-3)
                 HStack(spacing: 14) {
                     Text("🌎").font(.system(size: 26))
-                    Image("main-rocket")
+                    Image(rocketSkin.image)
                         .resizable().scaledToFit().frame(width: 21, height: 36)
                         .accessibilityLabel("Your rocket")
                     Text(selectedRoute.symbol).font(.system(size: 26))
@@ -259,7 +261,7 @@ struct ContentView: View {
                 if mission.arrived {
                     Text(mission.route.symbol).font(.system(size: 35))
                 } else {
-                    Image("main-rocket").resizable().scaledToFit().frame(height: 40)
+                    Image(rocketSkin.image).resizable().scaledToFit().frame(height: 40)
                 }
                 Text(mission.arrived ? "\(mission.route.title.uppercased())\nDISCOVERED" : "FLIGHT COMPLETE")
                     .font(.system(size: 17, weight: .black, design: .rounded))
@@ -296,6 +298,24 @@ struct ContentView: View {
                 Text("STARDUST BANK  ✦ \(totalStardust)")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundStyle(cyan)
+                Text("YOUR ROCKET").font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 6) {
+                    ForEach(RocketSkin.allCases, id: \.self) { skin in
+                        Button {
+                            rocketSkinRaw = skin.rawValue
+                        } label: {
+                            VStack(spacing: 3) {
+                                Image(skin.image).resizable().scaledToFit().frame(height: 35)
+                                Text(skin.title).font(.system(size: 9, weight: .semibold))
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 58)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(rocketSkin == skin ? cyan : .gray)
+                        .accessibilityAddTraits(rocketSkin == skin ? .isSelected : [])
+                    }
+                }
                 ForEach(RocketUpgrade.allCases, id: \.self) { upgrade in
                     let level = level(for: upgrade)
                     VStack(alignment: .leading, spacing: 3) {
@@ -371,6 +391,7 @@ struct ContentView: View {
         audio.restartJourney()
         let newScene = GameScene(size: CGSize(width: 198, height: 242))
         newScene.mission = Mission(route: selectedRoute, hullLevel: hullLevel, laserLevel: laserLevel, shieldLevel: shieldLevel)
+        newScene.rocketSkin = rocketSkin
         newScene.scaleMode = .resizeFill
         newScene.prepare()
         newScene.haptics = haptics

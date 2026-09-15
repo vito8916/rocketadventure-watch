@@ -3,6 +3,7 @@ import WatchKit
 
 final class GameScene: SKScene {
     var mission = Mission()
+    var rocketSkin: RocketSkin = .classic
     var onUpdate: ((Mission) -> Void)?
     var onFinish: ((Mission) -> Void)?
     var onFire: (() -> Void)?
@@ -21,6 +22,7 @@ final class GameScene: SKScene {
     private var ready = false
     private let earth = SKShapeNode(circleOfRadius: 75)
     private let candyPlanet = SKShapeNode(circleOfRadius: 52)
+    private let nebula = SKShapeNode(ellipseOf: CGSize(width: 150, height: 88))
 
     private struct Obstacle {
         let node: SKNode
@@ -46,6 +48,12 @@ final class GameScene: SKScene {
             addChild(star)
             stars.append(star)
         }
+        nebula.fillColor = mission.route == .magma ? .orange : (mission.route == .frozen ? .cyan : .magenta)
+        nebula.strokeColor = .clear
+        nebula.alpha = 0.08
+        nebula.zPosition = -4
+        nebula.position = CGPoint(x: size.width * 0.55, y: size.height * 0.72)
+        addChild(nebula)
         earth.fillColor = SKColor(red: 0.08, green: 0.4, blue: 0.75, alpha: 1)
         earth.strokeColor = .cyan
         earth.glowWidth = 4
@@ -72,19 +80,29 @@ final class GameScene: SKScene {
         candyPlanet.glowWidth = 6
         candyPlanet.zPosition = -3
         let rings = SKShapeNode(ellipseOf: CGSize(width: 138, height: 32))
-        rings.strokeColor = .green
+        rings.strokeColor = mission.route == .candy ? .green : (mission.route == .frozen ? .white : .orange)
         rings.lineWidth = 5
         rings.zRotation = -.pi / 7
-        candyPlanet.addChild(rings)
+        if mission.route == .candy {
+            candyPlanet.addChild(rings)
+        } else {
+            for point in [CGPoint(x: -25, y: 18), CGPoint(x: 19, y: 26), CGPoint(x: 8, y: -23)] {
+                let feature = SKShapeNode(circleOfRadius: mission.route == .frozen ? 11 : 7)
+                feature.position = point
+                feature.fillColor = mission.route == .frozen ? .white.withAlphaComponent(0.45) : .red
+                feature.strokeColor = .clear
+                candyPlanet.addChild(feature)
+            }
+        }
         addChild(candyPlanet)
-        let rocketTexture = SKTexture(imageNamed: "main-rocket")
+        let rocketTexture = SKTexture(imageNamed: rocketSkin.image)
         let body = SKSpriteNode(texture: rocketTexture)
         let aspect = rocketTexture.size().height / max(1, rocketTexture.size().width)
         body.size = CGSize(width: 24, height: 24 * aspect)
         rocket.addChild(body)
 
-        let flame = SKSpriteNode(imageNamed: "rocket-flames")
-        flame.size = CGSize(width: 9, height: 18)
+        let flame = SKSpriteNode(imageNamed: rocketSkin.flame)
+        flame.size = rocketSkin == .blue ? CGSize(width: 11, height: 20) : CGSize(width: 9, height: 18)
         flame.anchorPoint = CGPoint(x: 0.5, y: 1)
         flame.position.y = -body.size.height / 2 + 2
         flame.zPosition = -1
@@ -92,10 +110,10 @@ final class GameScene: SKScene {
             .scaleY(to: 0.7, duration: 0.12), .scaleY(to: 1, duration: 0.12)
         ])))
         rocket.addChild(flame)
-        for name in ["flame-particle-small", "flame-particle-large"] {
+        for name in rocketSkin.particles {
             let exhaust = SKEmitterNode()
             exhaust.particleTexture = SKTexture(imageNamed: name)
-            exhaust.particleBirthRate = 8
+            exhaust.particleBirthRate = rocketSkin == .blue ? 5 : 8
             exhaust.particleLifetime = 0.35
             exhaust.particleLifetimeRange = 0.1
             exhaust.particleSpeed = 35
@@ -155,7 +173,16 @@ final class GameScene: SKScene {
         }
         earth.position = CGPoint(x: size.width * 0.3, y: -45 - mission.progress * 650)
         candyPlanet.position = CGPoint(x: size.width * 0.72, y: size.height + 75 - max(0, mission.progress - 0.65) * 300)
-        backgroundColor = SKColor(red: 0.025 + mission.progress * 0.12, green: 0.035, blue: 0.10 + mission.progress * 0.12, alpha: 1)
+        nebula.position.y = size.height * 0.72 - mission.progress * 40
+        nebula.alpha = 0.04 + mission.progress * 0.13
+        switch mission.route {
+        case .candy:
+            backgroundColor = SKColor(red: 0.025 + mission.progress * 0.12, green: 0.035, blue: 0.10 + mission.progress * 0.12, alpha: 1)
+        case .frozen:
+            backgroundColor = SKColor(red: 0.025, green: 0.035 + mission.progress * 0.10, blue: 0.10 + mission.progress * 0.13, alpha: 1)
+        case .magma:
+            backgroundColor = SKColor(red: 0.025 + mission.progress * 0.17, green: 0.035 + mission.progress * 0.025, blue: 0.10, alpha: 1)
+        }
         spawnClock -= dt
         if spawnClock <= 0 && mission.progress < 0.97 {
             spawn()
