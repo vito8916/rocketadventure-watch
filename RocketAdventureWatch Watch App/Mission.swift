@@ -5,19 +5,22 @@ struct Mission {
     static let duration: Double = 120
     static let weaponRechargeDuration: Double = 0.5
     static let shieldRechargeDuration: Double = 8
+    let maxLives: Int
+    let weaponRecharge: Double
+    let shieldRecharge: Double
     private(set) var elapsed: Double = 0
     private(set) var weaponCooldown: Double = 0
     private(set) var shieldCooldown: Double = 0
     private(set) var weaponFlash: Double = 0
     private(set) var impactNotice: Double = 0
     private(set) var lastImpact: Impact = .ignored
-    private(set) var lives = 3
+    private(set) var lives: Int
     private(set) var stardust = 0
     private(set) var immunity: Double = 0
     var weaponReady: Bool { weaponCooldown == 0 }
     var shieldReady: Bool { shieldCooldown == 0 }
-    var weaponCharge: Double { 1 - weaponCooldown / Self.weaponRechargeDuration }
-    var shieldCharge: Double { 1 - shieldCooldown / Self.shieldRechargeDuration }
+    var weaponCharge: Double { 1 - weaponCooldown / weaponRecharge }
+    var shieldCharge: Double { 1 - shieldCooldown / shieldRecharge }
     var progress: Double { min(1, elapsed / Self.duration) }
     var finished: Bool { lives == 0 || progress >= 1 }
     var arrived: Bool { lives > 0 && progress >= 1 }
@@ -28,6 +31,12 @@ struct Mission {
         case ..<0.8: "CANDY SYSTEM"
         default: "CANDY APPROACH"
         }
+    }
+    init(hullLevel: Int = 0, laserLevel: Int = 0, shieldLevel: Int = 0) {
+        maxLives = 3 + min(3, max(0, hullLevel))
+        lives = maxLives
+        weaponRecharge = max(0.25, Self.weaponRechargeDuration - Double(min(3, max(0, laserLevel))) * 0.06)
+        shieldRecharge = max(4.5, Self.shieldRechargeDuration - Double(min(3, max(0, shieldLevel))) * 1.1)
     }
     mutating func advance(_ seconds: Double) {
         guard !finished, seconds > 0 else { return }
@@ -41,7 +50,7 @@ struct Mission {
     }
     mutating func fire() -> Bool {
         guard !finished, weaponReady else { return false }
-        weaponCooldown = Self.weaponRechargeDuration
+        weaponCooldown = weaponRecharge
         weaponFlash = 0.2
         return true
     }
@@ -51,7 +60,7 @@ struct Mission {
         immunity = 1.2
         impactNotice = 1.5
         if shieldReady {
-            shieldCooldown = Self.shieldRechargeDuration
+            shieldCooldown = shieldRecharge
             lastImpact = .shield
         } else {
             lives -= 1

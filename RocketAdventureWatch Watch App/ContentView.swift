@@ -11,6 +11,9 @@ struct ContentView: View {
     @AppStorage("hapticsEnabled") private var haptics = true
     @AppStorage("musicEnabled") private var musicEnabled = true
     @AppStorage("soundEffectsEnabled") private var soundEffectsEnabled = true
+    @AppStorage("hullLevel") private var hullLevel = 0
+    @AppStorage("laserLevel") private var laserLevel = 0
+    @AppStorage("shieldLevel") private var shieldLevel = 0
     @State private var audio = GameAudio()
     @State private var audioInterrupted = false
     @State private var scene: GameScene?
@@ -20,7 +23,7 @@ struct ContentView: View {
     @State private var crown = 0.0
     @FocusState private var steeringFocused: Bool
 
-    private enum Screen { case menu, flight, results, guide }
+    private enum Screen { case menu, flight, results, guide, lab }
     private let cyan = Color(red: 0.35, green: 0.95, blue: 0.94)
 
     var body: some View {
@@ -31,6 +34,7 @@ struct ContentView: View {
             case .guide: guide
             case .flight: flight
             case .results: results
+            case .lab: lab
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -78,6 +82,8 @@ struct ContentView: View {
                 Button(action: launch) {
                     Label("Launch", systemImage: "paperplane.fill").fontWeight(.bold)
                 }.tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
+                Button("Rocket Lab  ✦ \(totalStardust)") { screen = .lab }
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(cyan)
                 musicButton
                 Button("Flight guide") { screen = .guide }
                     .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
@@ -113,7 +119,7 @@ struct ContentView: View {
                     VStack {
                         HStack(spacing: 2) {
                             HStack(spacing: 2) {
-                                ForEach(0..<3) { i in
+                                ForEach(0..<mission.maxLives, id: \.self) { i in
                                     Image(systemName: i < mission.lives ? "heart.fill" : "heart")
                                         .foregroundStyle(i < mission.lives ? .pink : .gray)
                                 }
@@ -254,6 +260,8 @@ struct ContentView: View {
                 }.padding(.horizontal, 10)
                 Button("Fly again", action: launch)
                     .tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
+                Button("Upgrade rocket") { scene = nil; screen = .lab }
+                    .font(.system(size: 11)).foregroundStyle(cyan)
                 Button("Mission control") { scene = nil; screen = .menu }
                     .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
             }.padding(.horizontal, 6)
@@ -264,6 +272,58 @@ struct ContentView: View {
         VStack(spacing: 3) {
             Text(title).font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(.secondary)
             Text(value).font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(cyan)
+        }
+    }
+
+    private var lab: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                Text("ROCKET LAB")
+                    .font(.system(size: 17, weight: .black, design: .rounded))
+                Text("STARDUST BANK  ✦ \(totalStardust)")
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .foregroundStyle(cyan)
+                ForEach(RocketUpgrade.allCases, id: \.self) { upgrade in
+                    let level = level(for: upgrade)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Label("\(upgrade.title) Mk \(level + 1)", systemImage: upgrade.symbol)
+                            .font(.system(size: 12, weight: .bold))
+                        Text(upgrade.detail).font(.system(size: 9)).foregroundStyle(.secondary)
+                        if let price = upgrade.price(for: level) {
+                            Button("Upgrade  ✦ \(price)") { purchase(upgrade) }
+                                .font(.system(size: 10, weight: .semibold))
+                                .disabled(totalStardust < price)
+                                .tint(cyan).buttonStyle(.bordered)
+                        } else {
+                            Text("MAX LEVEL").font(.system(size: 9, weight: .bold)).foregroundStyle(cyan)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(7)
+                    .background(cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+                }
+                Button("Back to mission control") { screen = .menu }
+                    .font(.system(size: 10)).buttonStyle(.plain)
+            }.padding(.horizontal, 6)
+        }
+    }
+
+    private func level(for upgrade: RocketUpgrade) -> Int {
+        switch upgrade {
+        case .hull: hullLevel
+        case .laser: laserLevel
+        case .shield: shieldLevel
+        }
+    }
+
+    private func purchase(_ upgrade: RocketUpgrade) {
+        guard let price = upgrade.price(for: level(for: upgrade)),
+              totalStardust >= price else { return }
+        totalStardust -= price
+        switch upgrade {
+        case .hull: hullLevel += 1
+        case .laser: laserLevel += 1
+        case .shield: shieldLevel += 1
         }
     }
 
@@ -297,13 +357,14 @@ struct ContentView: View {
         audioInterrupted = false
         audio.restartJourney()
         let newScene = GameScene(size: CGSize(width: 198, height: 242))
+        newScene.mission = Mission(hullLevel: hullLevel, laserLevel: laserLevel, shieldLevel: shieldLevel)
         newScene.scaleMode = .resizeFill
         newScene.prepare()
         newScene.haptics = haptics
         newScene.onFire = { [audio] in audio.playFire() }
         newScene.onUpdate = { mission = $0 }
         newScene.onFinish = { finish($0) }
-        mission = Mission()
+        mission = newScene.mission
         crown = 0
         paused = false
         scene = newScene
