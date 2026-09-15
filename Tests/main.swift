@@ -78,12 +78,33 @@ assert(magma.region == "EARTH ORBIT")
 var approaching = Mission(route: .frozen)
 approaching.advance(100)
 assert(approaching.region == "FROZEN PLANET APPROACH")
-assert(Difficulty.spawnInterval(progress: 0, route: .candy) >
-       Difficulty.spawnInterval(progress: 1, route: .candy))
-assert(Difficulty.obstacleSpeed(progress: 1) >
-       Difficulty.obstacleSpeed(progress: 0))
-assert(Difficulty.indestructibleChance(progress: 0) <
-       Difficulty.indestructibleChance(progress: 1))
-assert(Difficulty.spawnInterval(progress: -1, route: .candy) == 1.25)
-assert(Difficulty.field(progress: 0.8) == "INTENSE")
+for p in [0.0, 0.5, 1.0] {
+    assert(Difficulty.spawnInterval(progress: p, route: .candy) >
+           Difficulty.spawnInterval(progress: p, route: .frozen))
+    assert(Difficulty.spawnInterval(progress: p, route: .frozen) >
+           Difficulty.spawnInterval(progress: p, route: .magma))
+    assert(Difficulty.obstacleSpeed(progress: p, route: .candy) <
+           Difficulty.obstacleSpeed(progress: p, route: .frozen))
+    assert(Difficulty.obstacleSpeed(progress: p, route: .frozen) <
+           Difficulty.obstacleSpeed(progress: p, route: .magma))
+    assert(Difficulty.indestructibleChance(progress: p, route: .candy) <
+           Difficulty.indestructibleChance(progress: p, route: .frozen))
+    assert(Difficulty.indestructibleChance(progress: p, route: .frozen) <
+           Difficulty.indestructibleChance(progress: p, route: .magma))
+}
+assert(Difficulty.spawnInterval(progress: -1, route: .candy) == 1.50)
+assert(Difficulty.spawnInterval(progress: 2, route: .magma) ==
+       Difficulty.spawnInterval(progress: 1, route: .magma))
+assert(Difficulty.spawnInterval(progress: 1, route: .candy) <
+       Difficulty.spawnInterval(progress: 0, route: .candy))
+assert(Difficulty.themedChance(progress: 0.2, route: .frozen) >
+       Difficulty.themedChance(progress: 0.2, route: .candy))
+assert(Difficulty.lateralDrift(progress: 0.5, route: .frozen) > 0)
+assert(Difficulty.lateralDrift(progress: 0.5, route: .magma) == 0)
+assert(Difficulty.fragmentChance(progress: 1, route: .magma) >
+       Difficulty.fragmentChance(progress: 0, route: .magma))
+assert(Difficulty.fragmentChance(progress: 1, route: .candy) == 0)
+assert(Difficulty.field(progress: 0.8, route: .candy) == "INTENSE")
+assert(Difficulty.field(progress: 0.8, route: .frozen) == "STORM")
+assert(Difficulty.field(progress: 0.8, route: .magma) == "ERUPTION")
 print("Mission checks passed: independent recharge, repeated shots, shield recovery, immunity, hull damage, feedback, arrival, terminal state, rewards")

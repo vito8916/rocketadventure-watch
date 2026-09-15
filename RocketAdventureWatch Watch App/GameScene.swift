@@ -37,6 +37,7 @@ final class GameScene: SKScene {
     func prepare() {
         guard !ready else { return }
         ready = true
+        spawnClock = Difficulty.spawnInterval(progress: 0, route: mission.route)
         backgroundColor = SKColor(red: 0.025, green: 0.035, blue: 0.10, alpha: 1)
         for _ in 0..<48 {
             let star = SKShapeNode(circleOfRadius: CGFloat.random(in: 0.5...1.3))
@@ -215,7 +216,12 @@ final class GameScene: SKScene {
                     if obstacles[i].health > 0 {
                         obstacles[i].health -= 1
                         if obstacles[i].health == 0 {
-                            burst(at: node.position, color: .magenta)
+                            let color: SKColor = switch mission.route {
+                            case .candy: .magenta
+                            case .frozen: .cyan
+                            case .magma: .orange
+                            }
+                            burst(at: node.position, color: color)
                             onEffect?(.explosion)
                             if obstacles[i].fragmentsOnDestroy {
                                 spawnFragments(at: node.position)
@@ -261,8 +267,10 @@ final class GameScene: SKScene {
     }
 
     private func spawn() {
-        let isDestination = Double.random(in: 0...1) < max(0, (mission.progress - 0.3) / 0.55)
-        let kind = Double.random(in: 0...1) < Difficulty.indestructibleChance(progress: mission.progress)
+        let isDestination = Double.random(in: 0...1) <
+            Difficulty.themedChance(progress: mission.progress, route: mission.route)
+        let kind = Double.random(in: 0...1) <
+            Difficulty.indestructibleChance(progress: mission.progress, route: mission.route)
             ? 2 : Int.random(in: 0...1)
         let radius: CGFloat = kind == 2 ? 15 : 11
         let node = SKNode()
@@ -296,10 +304,19 @@ final class GameScene: SKScene {
         node.position = CGPoint(x: .random(in: 20...(size.width - 20)), y: size.height + 24)
         node.run(.repeatForever(.rotate(byAngle: 1, duration: 2)))
         addChild(node)
+        let drift: CGFloat
+        if mission.progress >= 0.15 && mission.route == .frozen {
+            let direction: CGFloat = Bool.random() ? 1 : -1
+            drift = direction * CGFloat(Difficulty.lateralDrift(progress: mission.progress, route: mission.route))
+                * CGFloat.random(in: 0.75...1.05)
+        } else {
+            drift = 0
+        }
         obstacles.append(Obstacle(node: node, radius: radius, health: kind == 2 ? -1 : kind + 1,
-                                  drift: isDestination && mission.route == .frozen ? .random(in: -38...38) : 0,
-                                  speed: Difficulty.obstacleSpeed(progress: mission.progress),
-                                  fragmentsOnDestroy: isDestination && mission.route == .magma && kind == 0))
+                                  drift: drift,
+                                  speed: Difficulty.obstacleSpeed(progress: mission.progress, route: mission.route),
+                                  fragmentsOnDestroy: isDestination && kind != 2 && mission.route == .magma &&
+                                      Double.random(in: 0...1) < Difficulty.fragmentChance(progress: mission.progress, route: mission.route)))
     }
 
     private func spawnFragments(at point: CGPoint) {
@@ -309,8 +326,9 @@ final class GameScene: SKScene {
             shard.strokeColor = .red
             shard.position = point
             addChild(shard)
-            obstacles.append(Obstacle(node: shard, radius: 5, health: 1, drift: side * 34,
-                                      speed: 90, fragmentsOnDestroy: false))
+            obstacles.append(Obstacle(node: shard, radius: 5, health: 1, drift: side * 42,
+                                      speed: Difficulty.obstacleSpeed(progress: mission.progress, route: .magma) + 15,
+                                      fragmentsOnDestroy: false))
         }
     }
 

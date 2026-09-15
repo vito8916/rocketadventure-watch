@@ -8,7 +8,7 @@ Open `RocketAdventureWatch.xcodeproj` in Xcode 27, select the **RocketAdventureW
 
 - Turn the Digital Crown or drag horizontally to steer. The laser fires automatically at destructible targets ahead.
 - The shield blocks one collision, then recharges. Another collision during its recharge costs a heart. Laser and shield recharge independently; their labeled dotted rings show READY or the remaining time.
-- Orange-rimmed obstacles cannot be destroyed. The obstacle field becomes faster and denser as the flight progresses. Frozen hazards drift sideways; destroyed Magma hazards can split.
+- Orange-rimmed obstacles cannot be destroyed. Candy has fewer, slower, steadier hazards; Frozen brings more ice that drifts sideways; Magma brings fast debris that can split into two shards when destroyed. Each route increases its pressure near the destination.
 - Destroy an obstacle for 3 Stardust, narrowly dodge one for 5, and arrive for a 100 Stardust bonus. Ended flights bank the Stardust earned.
 - Rocket Lab spends banked Stardust on more hearts, quicker laser recharge, or quicker shield recharge. Classic is owned from the start. Blue Comet costs 300 Stardust once, then can be selected freely. Each rocket has its own upgrade levels: Blue begins at Mk 1, while Classic keeps any upgrades already purchased.
 - Pause to resume or end a flight. Leaving the app pauses the mission until you resume.
@@ -20,7 +20,7 @@ Flight reports show distance, Stardust, shots fired, obstacles destroyed, near m
 - `Mission.swift`: flight state, recharge, damage, rewards, and flight counters.
 - `RocketLab.swift`: upgrade levels and prices.
 - `RocketSkin.swift`: rocket art and Blue Comet purchase price.
-- `Difficulty.swift`: progression of obstacle speed, frequency, and toughness.
+- `Difficulty.swift`: separate route curves for speed, frequency, toughness, themed hazards, sideways drift, and fragmentation.
 - `GameScene.swift`: routes, procedural scenery, ships, obstacles, steering, shots, and collisions.
 - `ContentView.swift`: mission selection, Rocket Lab, HUD, guide, results, and saved records.
 - `GameAudio.swift`: welcome music, a song for each route, event sounds, saved mute and volume settings, and audio interruptions.
@@ -52,6 +52,6 @@ xcodebuild -project RocketAdventureWatch.xcodeproj \
 
 Each phase starts from the preceding phase and has its own commit. `main` stays at the known playable baseline (`8e6046e`). The branch chain is:
 
-`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression` → `codex/route-music` → `codex/remove-oval-sky` → `codex/menu-navigation-scores`.
+`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression` → `codex/route-music` → `codex/remove-oval-sky` → `codex/menu-navigation-scores` → `codex/difficulty-identities`.
 
 Check out any earlier branch to return to that completed stage. The latest branch includes all changes.

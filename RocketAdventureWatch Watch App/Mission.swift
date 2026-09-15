@@ -16,6 +16,13 @@ enum MissionRoute: String, CaseIterable {
         case .magma: "Magma Planet"
         }
     }
+    var challenge: String {
+        switch self {
+        case .candy: "STEADY HAZARDS"
+        case .frozen: "DRIFTING ICE"
+        case .magma: "FAST ROCKS + SHARDS"
+        }
+    }
     var symbol: String {
         switch self {
         case .candy: "🍭"

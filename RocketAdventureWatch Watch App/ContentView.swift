@@ -168,7 +168,7 @@ struct ContentView: View {
                     Text("0\(route.stage)  \(route.title)")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .foregroundStyle(unlocked ? .white : .gray)
-                    Text(unlocked ? (selected ? "SELECTED" : "AVAILABLE") : route.unlockHint)
+                    Text(unlocked ? route.challenge : route.unlockHint)
                         .font(.system(size: 8, weight: .medium, design: .monospaced))
                         .foregroundStyle(selected ? cyan : .secondary)
                 }
@@ -287,7 +287,7 @@ struct ContentView: View {
 
                     Text(mission.impactNotice > 0
                          ? (mission.lastImpact == .shield ? "SHIELD BLOCKED HIT" : "HIT · −1 HEART")
-                         : "\(mission.region) · \(Difficulty.field(progress: mission.progress))")
+                         : "\(mission.region) · \(Difficulty.field(progress: mission.progress, route: mission.route))")
                         .font(.system(size: 8, weight: .semibold, design: .monospaced))
                         .foregroundStyle(mission.impactNotice > 0
                                          ? (mission.lastImpact == .shield ? cyan : .pink)
@@ -567,7 +567,7 @@ struct ContentView: View {
                 Text("SHIELD: blocks one collision, then recharges. Its base recharge is 8 seconds; upgrades make it faster. Another hit while it recharges costs one heart. Firing never drains your shield.")
                 Text("The dotted rings fill as each system recharges. READY means it can act; a countdown means it is recharging.")
                 Text("Avoid orange-rimmed rocks and lollipops: lasers cannot destroy them.")
-                Text("The asteroid field gets busier and faster as you approach your destination.")
+                Text("Candy has steady, slower hazards. Frozen ice drifts sideways. Magma debris moves faster, and destroyed rocks can split into shards. Every route grows tougher near the planet.")
                 Text("Earn Stardust by destroying obstacles, narrowly dodging them, and arriving safely.")
                 Toggle("Music", isOn: $musicEnabled).tint(cyan)
                 if musicEnabled {
