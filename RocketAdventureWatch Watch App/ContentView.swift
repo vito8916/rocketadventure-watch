@@ -40,6 +40,7 @@ struct ContentView: View {
     @State private var selectedRoute: MissionRoute = .candy
     @State private var screen: Screen = .menu
     @State private var paused = false
+    @State private var showResetScores = false
     @State private var crown = 0.0
     @FocusState private var steeringFocused: Bool
 
@@ -106,45 +107,34 @@ struct ContentView: View {
                 syncAudio()
             }
         }
+        .alert("Reset scores?", isPresented: $showResetScores) {
+            Button("Cancel", role: .cancel) { }
+            Button("Reset scores", role: .destructive, action: resetScores)
+        } message: {
+            Text("Clears best distances and flight statistics. Stardust, rockets, upgrades, and unlocked planets stay available.")
+        }
     }
 
     private var menu: some View {
         ScrollView {
-            VStack(spacing: 9) {
+            VStack(spacing: 7) {
                 Text("✦  SELECT MISSION  ✦")
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .tracking(2).foregroundStyle(cyan)
-                Text("ROCKET\nADVENTURE")
-                    .font(.system(size: 23, weight: .black, design: .rounded))
-                    .multilineTextAlignment(.center).lineSpacing(-3)
-                HStack(spacing: 14) {
-                    Text("🌎").font(.system(size: 26))
+                    .tracking(1.5).foregroundStyle(cyan)
+                Text("ROCKET ADVENTURE")
+                    .font(.system(size: 18, weight: .black, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                HStack(spacing: 10) {
+                    Text("🌎").font(.system(size: 21))
                     Image(rocketSkin.image)
-                        .resizable().scaledToFit().frame(width: 21, height: 36)
+                        .resizable().scaledToFit().frame(width: 18, height: 30)
                         .accessibilityLabel("Your rocket")
-                    Text(selectedRoute.symbol).font(.system(size: 26))
+                    Text(selectedRoute.symbol).font(.system(size: 21))
                 }
                 Text("Earth → \(selectedRoute.title)")
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                    .font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
                 ForEach(MissionRoute.allCases, id: \.self) { route in
-                    Button {
-                        selectedRoute = route
-                    } label: {
-                        Text(isUnlocked(route)
-                             ? "\(route.symbol)  \(route.title)"
-                             : "🔒  \(route.title)")
-                            .font(.system(size: 10, weight: .semibold))
-                            .frame(maxWidth: .infinity, minHeight: 25)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(selectedRoute == route ? cyan : .gray)
-                    .disabled(!isUnlocked(route))
-                    .accessibilityAddTraits(selectedRoute == route ? .isSelected : [])
-                    .accessibilityHint(isUnlocked(route) ? "Available mission" : route.unlockHint)
-                    if !isUnlocked(route) {
-                        Text(route.unlockHint)
-                            .font(.system(size: 8)).foregroundStyle(.secondary)
-                    }
+                    explorationCard(route)
                 }
                 Button(action: launch) {
                     Label("Launch", systemImage: "paperplane.fill").fontWeight(.bold)
@@ -160,8 +150,47 @@ struct ContentView: View {
                     Text("BEST \(Int(bestProgress * 100))%  ·  ✦ \(bestStardust)")
                         .font(.system(size: 9, design: .monospaced)).foregroundStyle(cyan)
                 }
-            }.padding(.horizontal, 8).padding(.top, 30)
+            }.padding(.horizontal, 8).padding(.top, 10)
         }
+    }
+
+    private func explorationCard(_ route: MissionRoute) -> some View {
+        let unlocked = isUnlocked(route)
+        let selected = selectedRoute == route
+        return Button {
+            selectedRoute = route
+            audio.play(.confirm)
+        } label: {
+            HStack(spacing: 7) {
+                Text(unlocked ? route.symbol : "🔒")
+                    .font(.system(size: 19)).frame(width: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("0\(route.stage)  \(route.title)")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundStyle(unlocked ? .white : .gray)
+                    Text(unlocked ? (selected ? "SELECTED" : "AVAILABLE") : route.unlockHint)
+                        .font(.system(size: 8, weight: .medium, design: .monospaced))
+                        .foregroundStyle(selected ? cyan : .secondary)
+                }
+                Spacer(minLength: 2)
+                if selected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 13)).foregroundStyle(cyan)
+                }
+            }
+            .padding(.horizontal, 9).padding(.vertical, 7)
+            .frame(maxWidth: .infinity, minHeight: 47, alignment: .leading)
+            .background(selected ? cyan.opacity(0.14) : .white.opacity(0.05),
+                        in: RoundedRectangle(cornerRadius: 11))
+            .overlay(RoundedRectangle(cornerRadius: 11)
+                .stroke(selected ? cyan : .white.opacity(0.12), lineWidth: selected ? 1.5 : 1))
+            .contentShape(RoundedRectangle(cornerRadius: 11))
+        }
+        .buttonStyle(.plain)
+        .disabled(!unlocked)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Exploration \(route.stage), \(route.title), \(unlocked ? (selected ? "selected" : "available") : "locked")")
+        .accessibilityHint(unlocked ? "Double tap to select" : route.unlockHint)
     }
 
     private var flight: some View {
@@ -357,8 +386,7 @@ struct ContentView: View {
                     .font(.system(size: 11)).foregroundStyle(cyan)
                 Button("All flight records") { scene = nil; screen = .stats }
                     .font(.system(size: 11)).foregroundStyle(cyan)
-                Button("Mission control") { scene = nil; screen = .menu }
-                    .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
+                backButton
             }.padding(.horizontal, 6)
         }
     }
@@ -409,8 +437,10 @@ struct ContentView: View {
                 recordRow(.candy, bestCandyProgress)
                 recordRow(.frozen, bestFrozenProgress)
                 recordRow(.magma, bestMagmaProgress)
-                Button("Back to mission control") { screen = .menu }
-                    .font(.system(size: 10)).buttonStyle(.plain)
+                Button("Reset scores") { showResetScores = true }
+                    .font(.system(size: 11, weight: .semibold))
+                    .tint(.red).buttonStyle(.bordered)
+                backButton
             }.padding(.horizontal, 6)
         }
     }
@@ -485,8 +515,7 @@ struct ContentView: View {
                     .padding(7)
                     .background(cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
                 }
-                Button("Back to mission control") { screen = .menu }
-                    .font(.system(size: 10)).buttonStyle(.plain)
+                backButton
             }.padding(.horizontal, 6)
         }
     }
@@ -553,9 +582,33 @@ struct ContentView: View {
                 Toggle("Haptics", isOn: $haptics).tint(cyan)
                 Text("BANK  ✦ \(totalStardust)").foregroundStyle(cyan)
                 if candyDiscovered { Text("Candy Planet discovered ✓").foregroundStyle(cyan) }
-                Button("Back") { screen = .menu }
+                backButton
             }.font(.system(size: 12)).padding(.horizontal, 6)
         }
+    }
+
+    private var backButton: some View {
+        Button("Back") {
+            scene = nil
+            screen = .menu
+        }
+        .font(.system(size: 12))
+    }
+
+    private func resetScores() {
+        bestProgress = 0
+        bestStardust = 0
+        bestCandyProgress = 0
+        bestFrozenProgress = 0
+        bestMagmaProgress = 0
+        flightsCompleted = 0
+        successfulArrivals = 0
+        obstaclesDestroyed = 0
+        nearMissesTotal = 0
+        shieldBlocksTotal = 0
+        stardustEarned = 0
+        flightSecondsTotal = 0
+        routeRecordMigrated = true
     }
 
     private func syncAudio() {

@@ -2,6 +2,13 @@ import Foundation
 
 enum MissionRoute: String, CaseIterable {
     case candy, frozen, magma
+    var stage: Int {
+        switch self {
+        case .candy: 1
+        case .frozen: 2
+        case .magma: 3
+        }
+    }
     var title: String {
         switch self {
         case .candy: "Candy Planet"
