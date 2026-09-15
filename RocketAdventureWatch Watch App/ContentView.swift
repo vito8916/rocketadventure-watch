@@ -8,6 +8,7 @@ struct ContentView: View {
     @AppStorage("bestStardust") private var bestStardust = 0
     @AppStorage("totalStardust") private var totalStardust = 0
     @AppStorage("candyDiscovered") private var candyDiscovered = false
+    @AppStorage("frozenDiscovered") private var frozenDiscovered = false
     @AppStorage("hapticsEnabled") private var haptics = true
     @AppStorage("musicEnabled") private var musicEnabled = true
     @AppStorage("soundEffectsEnabled") private var soundEffectsEnabled = true
@@ -17,6 +18,10 @@ struct ContentView: View {
     @AppStorage("laserLevel") private var laserLevel = 0
     @AppStorage("shieldLevel") private var shieldLevel = 0
     @AppStorage("rocketSkin") private var rocketSkinRaw = RocketSkin.classic.rawValue
+    @AppStorage("blueRocketOwned") private var blueRocketOwned = false
+    @AppStorage("blueHullLevel") private var blueHullLevel = 0
+    @AppStorage("blueLaserLevel") private var blueLaserLevel = 0
+    @AppStorage("blueShieldLevel") private var blueShieldLevel = 0
     @AppStorage("flightsCompleted") private var flightsCompleted = 0
     @AppStorage("successfulArrivals") private var successfulArrivals = 0
     @AppStorage("obstaclesDestroyed") private var obstaclesDestroyed = 0
@@ -40,7 +45,13 @@ struct ContentView: View {
 
     private enum Screen { case menu, flight, results, guide, lab, stats }
     private let cyan = Color(red: 0.35, green: 0.95, blue: 0.94)
-    private var rocketSkin: RocketSkin { RocketSkin(rawValue: rocketSkinRaw) ?? .classic }
+    private var rocketSkin: RocketSkin {
+        let selected = RocketSkin(rawValue: rocketSkinRaw) ?? .classic
+        return selected == .blue && !blueRocketOwned ? .classic : selected
+    }
+    private func isUnlocked(_ route: MissionRoute) -> Bool {
+        route.isUnlocked(candyDiscovered: candyDiscovered, frozenDiscovered: frozenDiscovered)
+    }
 
     var body: some View {
         ZStack {
@@ -63,6 +74,16 @@ struct ContentView: View {
             if !routeRecordMigrated {
                 bestCandyProgress = max(bestCandyProgress, bestProgress)
                 routeRecordMigrated = true
+            }
+            // Earlier releases allowed every route; keep stages already completed.
+            if bestCandyProgress >= 1 { candyDiscovered = true }
+            if bestFrozenProgress >= 1 || bestMagmaProgress >= 1 {
+                candyDiscovered = true
+                frozenDiscovered = true
+            }
+            // The previously free Blue Comet now requires a purchase; Classic keeps old upgrades.
+            if !blueRocketOwned && rocketSkinRaw == RocketSkin.blue.rawValue {
+                rocketSkinRaw = RocketSkin.classic.rawValue
             }
             syncAudio()
         }
@@ -109,13 +130,21 @@ struct ContentView: View {
                     Button {
                         selectedRoute = route
                     } label: {
-                        Text("\(route.symbol)  \(route.title)")
+                        Text(isUnlocked(route)
+                             ? "\(route.symbol)  \(route.title)"
+                             : "🔒  \(route.title)")
                             .font(.system(size: 10, weight: .semibold))
                             .frame(maxWidth: .infinity, minHeight: 25)
                     }
                     .buttonStyle(.bordered)
                     .tint(selectedRoute == route ? cyan : .gray)
+                    .disabled(!isUnlocked(route))
                     .accessibilityAddTraits(selectedRoute == route ? .isSelected : [])
+                    .accessibilityHint(isUnlocked(route) ? "Available mission" : route.unlockHint)
+                    if !isUnlocked(route) {
+                        Text(route.unlockHint)
+                            .font(.system(size: 8)).foregroundStyle(.secondary)
+                    }
                 }
                 Button(action: launch) {
                     Label("Launch", systemImage: "paperplane.fill").fontWeight(.bold)
@@ -291,7 +320,9 @@ struct ContentView: View {
                 Text(mission.arrived ? "\(mission.route.title.uppercased())\nDISCOVERED" : "FLIGHT COMPLETE")
                     .font(.system(size: 17, weight: .black, design: .rounded))
                     .multilineTextAlignment(.center)
-                Text(mission.arrived ? "A sweet new world awaits." : "Refuel. Rebuild. Fly again.")
+                Text(mission.arrived
+                     ? (mission.route.next == nil ? "You reached every planet." : "The next planet is unlocked!")
+                     : "Refuel. Rebuild. Fly again.")
                     .font(.system(size: 10)).foregroundStyle(.secondary)
                 HStack {
                     metric("DISTANCE", "\(Int(mission.progress * 100))%")
@@ -314,6 +345,14 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                 Button("Fly again", action: launch)
                     .tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
+                if mission.arrived, let next = mission.route.next {
+                    Button("Next: \(next.title)") {
+                        selectedRoute = next
+                        launch()
+                    }
+                    .font(.system(size: 11, weight: .semibold))
+                    .tint(cyan).buttonStyle(.bordered)
+                }
                 Button("Upgrade rocket") { scene = nil; screen = .lab }
                     .font(.system(size: 11)).foregroundStyle(cyan)
                 Button("All flight records") { scene = nil; screen = .stats }
@@ -401,19 +440,32 @@ struct ContentView: View {
                 HStack(spacing: 6) {
                     ForEach(RocketSkin.allCases, id: \.self) { skin in
                         Button {
-                            rocketSkinRaw = skin.rawValue
+                            chooseRocket(skin)
                         } label: {
                             VStack(spacing: 3) {
                                 Image(skin.image).resizable().scaledToFit().frame(height: 35)
                                 Text(skin.title).font(.system(size: 9, weight: .semibold))
+                                Text(skin == rocketSkin ? "IN USE"
+                                     : (skin == .blue && !blueRocketOwned
+                                        ? "BUY  ✦ \(skin.purchasePrice)" : "SELECT"))
+                                    .font(.system(size: 8, weight: .bold, design: .monospaced))
                             }
-                            .frame(maxWidth: .infinity, minHeight: 58)
+                            .frame(maxWidth: .infinity, minHeight: 72)
                         }
                         .buttonStyle(.bordered)
                         .tint(rocketSkin == skin ? cyan : .gray)
+                        .disabled(skin == .blue && !blueRocketOwned && totalStardust < skin.purchasePrice)
                         .accessibilityAddTraits(rocketSkin == skin ? .isSelected : [])
+                        .accessibilityHint(skin == .blue && !blueRocketOwned
+                                           ? "Purchase for \(skin.purchasePrice) Stardust. Upgrades start at level one."
+                                           : "Select this rocket")
                     }
                 }
+                Text("UPGRADES FOR \(rocketSkin.title.uppercased())")
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                Text("Each rocket keeps its own upgrades")
+                    .font(.system(size: 8)).foregroundStyle(.secondary)
                 ForEach(RocketUpgrade.allCases, id: \.self) { upgrade in
                     let level = level(for: upgrade)
                     VStack(alignment: .leading, spacing: 3) {
@@ -440,21 +492,37 @@ struct ContentView: View {
     }
 
     private func level(for upgrade: RocketUpgrade) -> Int {
-        switch upgrade {
-        case .hull: hullLevel
-        case .laser: laserLevel
-        case .shield: shieldLevel
+        switch (rocketSkin, upgrade) {
+        case (.classic, .hull): hullLevel
+        case (.classic, .laser): laserLevel
+        case (.classic, .shield): shieldLevel
+        case (.blue, .hull): blueHullLevel
+        case (.blue, .laser): blueLaserLevel
+        case (.blue, .shield): blueShieldLevel
         }
+    }
+
+    private func chooseRocket(_ skin: RocketSkin) {
+        if skin == .blue && !blueRocketOwned {
+            guard totalStardust >= skin.purchasePrice else { return }
+            totalStardust -= skin.purchasePrice
+            blueRocketOwned = true
+            audio.play(.upgrade)
+        }
+        rocketSkinRaw = skin.rawValue
     }
 
     private func purchase(_ upgrade: RocketUpgrade) {
         guard let price = upgrade.price(for: level(for: upgrade)),
               totalStardust >= price else { return }
         totalStardust -= price
-        switch upgrade {
-        case .hull: hullLevel += 1
-        case .laser: laserLevel += 1
-        case .shield: shieldLevel += 1
+        switch (rocketSkin, upgrade) {
+        case (.classic, .hull): hullLevel += 1
+        case (.classic, .laser): laserLevel += 1
+        case (.classic, .shield): shieldLevel += 1
+        case (.blue, .hull): blueHullLevel += 1
+        case (.blue, .laser): blueLaserLevel += 1
+        case (.blue, .shield): blueShieldLevel += 1
         }
         audio.play(.upgrade)
     }
@@ -464,6 +532,8 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("FLIGHT GUIDE").font(.system(size: 17, weight: .black, design: .rounded))
                 Text("Turn the Crown or drag to steer. Reach your chosen planet in two minutes.")
+                Text("Reach Candy Planet to unlock Frozen Planet. Reach Frozen Planet to unlock Magma Planet.")
+                Text("Buy Blue Comet once in Rocket Lab. Upgrades belong to each rocket: a new rocket begins at Mk 1, and the Classic keeps its own upgrades.")
                 Text("LASER: always equipped. Fires automatically at destructible targets ahead. Its base recharge is 0.5 seconds; Rocket Lab upgrades make it faster. FIRING flashes when a shot launches.")
                 Text("SHIELD: blocks one collision, then recharges. Its base recharge is 8 seconds; upgrades make it faster. Another hit while it recharges costs one heart. Firing never drains your shield.")
                 Text("The dotted rings fill as each system recharges. READY means it can act; a countdown means it is recharging.")
@@ -496,11 +566,15 @@ struct ContentView: View {
     }
 
     private func launch() {
+        guard isUnlocked(selectedRoute) else { return }
         audioInterrupted = false
         audio.play(.confirm)
         audio.restartJourney()
         let newScene = GameScene(size: CGSize(width: 198, height: 242))
-        newScene.mission = Mission(route: selectedRoute, hullLevel: hullLevel, laserLevel: laserLevel, shieldLevel: shieldLevel)
+        newScene.mission = Mission(route: selectedRoute,
+                                   hullLevel: level(for: .hull),
+                                   laserLevel: level(for: .laser),
+                                   shieldLevel: level(for: .shield))
         newScene.rocketSkin = rocketSkin
         newScene.scaleMode = .resizeFill
         newScene.prepare()
@@ -546,6 +620,7 @@ struct ContentView: View {
         shieldBlocksTotal += result.shieldBlocks
         flightSecondsTotal += Int(result.elapsed.rounded())
         candyDiscovered = candyDiscovered || (result.arrived && result.route == .candy)
+        frozenDiscovered = frozenDiscovered || (result.arrived && result.route == .frozen)
         screen = .results
     }
 }

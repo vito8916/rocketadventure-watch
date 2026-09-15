@@ -1,6 +1,6 @@
 # Rocket Adventure for Apple Watch
 
-A two-minute space flight built with SwiftUI and SpriteKit for watchOS 26. Choose Candy, Frozen, or Magma Planet; steer through its hazards and earn Stardust for Rocket Lab upgrades.
+A two-minute space flight built with SwiftUI and SpriteKit for watchOS 26. Start with Candy Planet, unlock Frozen by arriving at Candy, and unlock Magma by arriving at Frozen. Earn Stardust for Rocket Lab upgrades.
 
 ## Run and play
 
@@ -10,7 +10,7 @@ Open `RocketAdventureWatch.xcodeproj` in Xcode 27, select the **RocketAdventureW
 - The shield blocks one collision, then recharges. Another collision during its recharge costs a heart. Laser and shield recharge independently; their labeled dotted rings show READY or the remaining time.
 - Orange-rimmed obstacles cannot be destroyed. The obstacle field becomes faster and denser as the flight progresses. Frozen hazards drift sideways; destroyed Magma hazards can split.
 - Destroy an obstacle for 3 Stardust, narrowly dodge one for 5, and arrive for a 100 Stardust bonus. Ended flights bank the Stardust earned.
-- Rocket Lab spends banked Stardust on more hearts, quicker laser recharge, or quicker shield recharge. It also lets you select the Classic or Blue Comet rocket at no cost.
+- Rocket Lab spends banked Stardust on more hearts, quicker laser recharge, or quicker shield recharge. Classic is owned from the start. Blue Comet costs 300 Stardust once, then can be selected freely. Each rocket has its own upgrade levels: Blue begins at Mk 1, while Classic keeps any upgrades already purchased.
 - Pause to resume or end a flight. Leaving the app pauses the mission until you resume.
 
 Flight reports show distance, Stardust, shots fired, obstacles destroyed, near misses, shield saves, and hull hits. Flight records save cumulative totals and a distance record for each destination. They persist locally; an active flight is not restored after app termination.
@@ -19,6 +19,7 @@ Flight reports show distance, Stardust, shots fired, obstacles destroyed, near m
 
 - `Mission.swift`: flight state, recharge, damage, rewards, and flight counters.
 - `RocketLab.swift`: upgrade levels and prices.
+- `RocketSkin.swift`: rocket art and Blue Comet purchase price.
 - `Difficulty.swift`: progression of obstacle speed, frequency, and toughness.
 - `GameScene.swift`: routes, procedural scenery, ships, obstacles, steering, shots, and collisions.
 - `ContentView.swift`: mission selection, Rocket Lab, HUD, guide, results, and saved records.
@@ -35,7 +36,8 @@ Music and effects have separate switches and volume sliders in Flight guide. Aud
 CLANG_MODULE_CACHE_PATH=/tmp/rocket-clang-cache SWIFT_MODULE_CACHE_PATH=/tmp/rocket-swift-cache \
   swiftc 'RocketAdventureWatch Watch App/Mission.swift' \
   'RocketAdventureWatch Watch App/RocketLab.swift' \
-  'RocketAdventureWatch Watch App/Difficulty.swift' Tests/main.swift \
+  'RocketAdventureWatch Watch App/Difficulty.swift' \
+  'RocketAdventureWatch Watch App/RocketSkin.swift' Tests/main.swift \
   -o /tmp/rocket-mission-tests
 /tmp/rocket-mission-tests
 
@@ -50,6 +52,6 @@ xcodebuild -project RocketAdventureWatch.xcodeproj \
 
 Each phase starts from the preceding phase and has its own commit. `main` stays at the known playable baseline (`8e6046e`). The branch chain is:
 
-`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics`.
+`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression`.
 
 Check out any earlier branch to return to that completed stage. The final branch includes all six phases.

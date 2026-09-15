@@ -16,6 +16,27 @@ enum MissionRoute: String, CaseIterable {
         case .magma: "🌋"
         }
     }
+    var next: MissionRoute? {
+        switch self {
+        case .candy: .frozen
+        case .frozen: .magma
+        case .magma: nil
+        }
+    }
+    func isUnlocked(candyDiscovered: Bool, frozenDiscovered: Bool) -> Bool {
+        switch self {
+        case .candy: true
+        case .frozen: candyDiscovered
+        case .magma: frozenDiscovered
+        }
+    }
+    var unlockHint: String {
+        switch self {
+        case .candy: "Ready to launch"
+        case .frozen: "Reach Candy Planet to unlock"
+        case .magma: "Reach Frozen Planet to unlock"
+        }
+    }
 }
 
 /// Independent weapon and shield timers; rendering never owns gameplay cooldowns.
