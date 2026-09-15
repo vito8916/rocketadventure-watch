@@ -134,7 +134,7 @@ final class GameScene: SKScene {
         let dt = min(currentTime - lastTime, 1.0 / 15)
         lastTime = currentTime
         mission.advance(dt)
-        let desired = dragTarget.map { ($0 - rocket.position.x) * 10 } ?? (steering * 150)
+        let desired = dragTarget.map { ($0 - rocket.position.x) * 12 } ?? (steering * 180)
         velocity += (desired - velocity) * min(1, dt * 12)
         rocket.position.x = min(size.width - 19, max(19, rocket.position.x + velocity * dt))
         rocket.zRotation = -velocity / 900

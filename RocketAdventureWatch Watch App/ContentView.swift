@@ -43,18 +43,17 @@ struct ContentView: View {
         .onChange(of: paused) { _, _ in syncAudio() }
         .onChange(of: musicEnabled) { _, _ in syncAudio() }
         .onChange(of: soundEffectsEnabled) { _, _ in syncAudio() }
-        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.didBecomeInactiveNotification)) { notification in
-            guard let context = notification.userInfo?[AVAudioSession.deactivationContextKey] as? AVAudioSession.DeactivationContext,
-                  context.source == .system else { return }
-            audioInterrupted = true
-            if screen == .flight { pause() }
-            audio.suspend()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.resumptionRecommendationNotification)) { notification in
-            guard let context = notification.userInfo?[AVAudioSession.resumptionContextKey] as? AVAudioSession.ResumptionContext,
-                  context.recommendation == .shouldResume else { return }
-            audioInterrupted = false
-            syncAudio()
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { notification in
+            guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            if type == .began {
+                audioInterrupted = true
+                if screen == .flight { pause() }
+                audio.suspend()
+            } else {
+                audioInterrupted = false
+                syncAudio()
+            }
         }
     }
 
@@ -113,10 +112,13 @@ struct ContentView: View {
                     // Readouts pass touches through to the flight surface.
                     VStack {
                         HStack(spacing: 2) {
-                            ForEach(0..<3) { i in
-                                Image(systemName: i < mission.lives ? "heart.fill" : "heart")
-                                    .foregroundStyle(i < mission.lives ? .pink : .gray)
+                            HStack(spacing: 2) {
+                                ForEach(0..<3) { i in
+                                    Image(systemName: i < mission.lives ? "heart.fill" : "heart")
+                                        .foregroundStyle(i < mission.lives ? .pink : .gray)
+                                }
                             }
+                            .offset(y: -17)
                             Spacer()
                             Text("\(Int(mission.progress * 100))%")
                                 .monospacedDigit().foregroundStyle(cyan)
@@ -270,7 +272,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("FLIGHT GUIDE").font(.system(size: 17, weight: .black, design: .rounded))
                 Text("Turn the Crown or drag to steer. Reach Candy Planet in two minutes.")
-                Text("LASER: always equipped. Fires automatically at destructible targets ahead, then recharges for 0.8 seconds. FIRING flashes when a shot launches.")
+                Text("LASER: always equipped. Fires automatically at destructible targets ahead, then recharges for 0.5 seconds. FIRING flashes when a shot launches.")
                 Text("SHIELD: blocks one collision, then recharges for 8 seconds. Another hit while it recharges costs one heart. Firing never drains your shield.")
                 Text("The dotted rings fill as each system recharges. READY means it can act; a countdown means it is recharging.")
                 Text("Avoid orange-rimmed rocks and lollipops: lasers cannot destroy them.")

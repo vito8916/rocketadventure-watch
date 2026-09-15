@@ -4,11 +4,11 @@ First playable prototype: a two-minute flight from Earth to Candy Planet, built 
 
 ## Play
 
-Open `RocketAdventureWatch.xcodeproj` in Xcode 27. Select the **RocketAdventureWatch Watch App** scheme and a watchOS 27 simulator, then run. For a physical Watch, configure your signing team.
+Open `RocketAdventureWatch.xcodeproj` in Xcode 27. Select the **RocketAdventureWatch Watch App** scheme and a watchOS 26 or newer simulator, then run. For a physical Watch, configure your signing team.
 
 - **Turn the Digital Crown** or **drag horizontally** to steer.
 - Lasers automatically fire at destructible obstacles ahead.
-- The laser recharges independently for 0.8 seconds after each shot; its indicator flashes FIRING and the ship shows a muzzle flash.
+- The laser recharges independently for 0.5 seconds after each shot; its indicator flashes FIRING and the ship shows a muzzle flash.
 - The shield absorbs one impact, then recharges independently for 8 seconds. A hit while it recharges costs one of three hearts. Shooting cannot drain the shield.
 - Each dotted ring is labeled LASER or SHIELD, with READY or a recharge countdown. Impact messages distinguish shield protection from heart loss.
 - Impacts grant 1.2 seconds of immunity.

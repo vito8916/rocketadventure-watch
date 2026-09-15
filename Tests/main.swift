@@ -11,15 +11,15 @@ assert(mission.lives == 3 && !mission.shieldReady)
 let shieldCooldown = mission.shieldCooldown
 assert(mission.collide() == .ignored)
 assert(mission.shieldCooldown == shieldCooldown)
-mission.advance(0.4)
+mission.advance(0.25)
 assert(abs(mission.weaponCharge - 0.5) < 0.001)
 assert(mission.weaponFlash == 0)
-mission.advance(0.4)
+mission.advance(0.25)
 assert(mission.weaponReady && !mission.shieldReady)
 let remaining = mission.shieldCooldown
 assert(mission.fire())
 assert(mission.shieldCooldown == remaining)
-mission.advance(0.5)
+mission.advance(0.75)
 let weaponRemaining = mission.weaponCooldown
 assert(mission.collide() == .hull)
 assert(mission.lives == 2 && mission.weaponCooldown == weaponRemaining)

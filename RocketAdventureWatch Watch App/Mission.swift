@@ -3,7 +3,7 @@ import Foundation
 /// Independent weapon and shield timers; rendering never owns gameplay cooldowns.
 struct Mission {
     static let duration: Double = 120
-    static let weaponRechargeDuration: Double = 0.8
+    static let weaponRechargeDuration: Double = 0.5
     static let shieldRechargeDuration: Double = 8
     private(set) var elapsed: Double = 0
     private(set) var weaponCooldown: Double = 0
