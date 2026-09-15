@@ -35,6 +35,11 @@ struct Mission {
     private(set) var lastImpact: Impact = .ignored
     private(set) var lives: Int
     private(set) var stardust = 0
+    private(set) var shotsFired = 0
+    private(set) var destroyed = 0
+    private(set) var nearMisses = 0
+    private(set) var shieldBlocks = 0
+    private(set) var hullHits = 0
     private(set) var immunity: Double = 0
     var weaponReady: Bool { weaponCooldown == 0 }
     var shieldReady: Bool { shieldCooldown == 0 }
@@ -72,6 +77,7 @@ struct Mission {
         guard !finished, weaponReady else { return false }
         weaponCooldown = weaponRecharge
         weaponFlash = 0.2
+        shotsFired += 1
         return true
     }
     enum Impact { case ignored, shield, hull }
@@ -82,11 +88,15 @@ struct Mission {
         if shieldReady {
             shieldCooldown = shieldRecharge
             lastImpact = .shield
+            shieldBlocks += 1
         } else {
             lives -= 1
             lastImpact = .hull
+            hullHits += 1
         }
         return lastImpact
     }
     mutating func reward(_ amount: Int) { stardust += max(0, amount) }
+    mutating func recordDestroy() { destroyed += 1; reward(3) }
+    mutating func recordNearMiss() { nearMisses += 1; reward(5) }
 }

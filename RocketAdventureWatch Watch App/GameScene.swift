@@ -230,7 +230,7 @@ final class GameScene: SKScene {
                                 spawnFragments(at: node.position)
                             }
                             node.removeFromParent()
-                            mission.reward(3)
+                            mission.recordDestroy()
                         }
                     }
                 }
@@ -252,7 +252,7 @@ final class GameScene: SKScene {
                 }
             } else if !obstacles[i].checkedDodge && node.position.y < rocket.position.y {
                 obstacles[i].checkedDodge = true
-                if distance < obstacles[i].radius + 27 && mission.immunity == 0 { mission.reward(5) }
+                if distance < obstacles[i].radius + 27 && mission.immunity == 0 { mission.recordNearMiss() }
             }
             if node.position.y < -30 { node.removeFromParent() }
         }

@@ -17,6 +17,17 @@ struct ContentView: View {
     @AppStorage("laserLevel") private var laserLevel = 0
     @AppStorage("shieldLevel") private var shieldLevel = 0
     @AppStorage("rocketSkin") private var rocketSkinRaw = RocketSkin.classic.rawValue
+    @AppStorage("flightsCompleted") private var flightsCompleted = 0
+    @AppStorage("successfulArrivals") private var successfulArrivals = 0
+    @AppStorage("obstaclesDestroyed") private var obstaclesDestroyed = 0
+    @AppStorage("nearMissesTotal") private var nearMissesTotal = 0
+    @AppStorage("shieldBlocksTotal") private var shieldBlocksTotal = 0
+    @AppStorage("stardustEarned") private var stardustEarned = 0
+    @AppStorage("flightSecondsTotal") private var flightSecondsTotal = 0
+    @AppStorage("bestCandyProgress") private var bestCandyProgress = 0.0
+    @AppStorage("bestFrozenProgress") private var bestFrozenProgress = 0.0
+    @AppStorage("bestMagmaProgress") private var bestMagmaProgress = 0.0
+    @AppStorage("routeRecordMigrated") private var routeRecordMigrated = false
     @State private var audio = GameAudio()
     @State private var audioInterrupted = false
     @State private var scene: GameScene?
@@ -27,7 +38,7 @@ struct ContentView: View {
     @State private var crown = 0.0
     @FocusState private var steeringFocused: Bool
 
-    private enum Screen { case menu, flight, results, guide, lab }
+    private enum Screen { case menu, flight, results, guide, lab, stats }
     private let cyan = Color(red: 0.35, green: 0.95, blue: 0.94)
     private var rocketSkin: RocketSkin { RocketSkin(rawValue: rocketSkinRaw) ?? .classic }
 
@@ -40,13 +51,21 @@ struct ContentView: View {
             case .flight: flight
             case .results: results
             case .lab: lab
+            case .stats: stats
             }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active && screen == .flight { pause() }
             syncAudio()
         }
-        .onAppear { syncAudio() }
+        .onAppear {
+            // Earlier versions offered only Candy Planet, so their global best belongs there.
+            if !routeRecordMigrated {
+                bestCandyProgress = max(bestCandyProgress, bestProgress)
+                routeRecordMigrated = true
+            }
+            syncAudio()
+        }
         .onDisappear { audio.suspend() }
         .onChange(of: screen) { _, _ in syncAudio() }
         .onChange(of: paused) { _, _ in syncAudio() }
@@ -103,6 +122,8 @@ struct ContentView: View {
                 }.tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
                 Button("Rocket Lab  ✦ \(totalStardust)") { screen = .lab }
                     .font(.system(size: 11, weight: .semibold)).foregroundStyle(cyan)
+                Button("Flight records") { screen = .stats }
+                    .font(.system(size: 11)).foregroundStyle(cyan)
                 musicButton
                 Button("Flight guide") { screen = .guide }
                     .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
@@ -110,7 +131,7 @@ struct ContentView: View {
                     Text("BEST \(Int(bestProgress * 100))%  ·  ✦ \(bestStardust)")
                         .font(.system(size: 9, design: .monospaced)).foregroundStyle(cyan)
                 }
-            }.padding(.horizontal, 8)
+            }.padding(.horizontal, 8).padding(.top, 30)
         }
     }
 
@@ -277,9 +298,25 @@ struct ContentView: View {
                     Spacer()
                     metric("STARDUST", "✦ \(mission.stardust)")
                 }.padding(.horizontal, 10)
+                Text("FLIGHT REPORT")
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                HStack {
+                    reportMetric("DESTROYED", mission.destroyed)
+                    reportMetric("NEAR MISSES", mission.nearMisses)
+                }
+                HStack {
+                    reportMetric("SHIELD SAVES", mission.shieldBlocks)
+                    reportMetric("HULL HITS", mission.hullHits)
+                }
+                Text("AUTO SHOTS  \(mission.shotsFired)  ·  FLIGHT  \(Int(mission.elapsed))s")
+                    .font(.system(size: 8, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.secondary)
                 Button("Fly again", action: launch)
                     .tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
                 Button("Upgrade rocket") { scene = nil; screen = .lab }
+                    .font(.system(size: 11)).foregroundStyle(cyan)
+                Button("All flight records") { scene = nil; screen = .stats }
                     .font(.system(size: 11)).foregroundStyle(cyan)
                 Button("Mission control") { scene = nil; screen = .menu }
                     .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
@@ -292,6 +329,63 @@ struct ContentView: View {
             Text(title).font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(.secondary)
             Text(value).font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(cyan)
         }
+    }
+
+    private func reportMetric(_ title: String, _ value: Int) -> some View {
+        VStack(spacing: 2) {
+            Text(title).font(.system(size: 7, weight: .bold, design: .monospaced))
+                .foregroundStyle(.secondary)
+            Text("\(value)").font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(cyan)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(5)
+        .background(cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
+    }
+
+    private var stats: some View {
+        ScrollView {
+            VStack(spacing: 9) {
+                Text("FLIGHT RECORDS")
+                    .font(.system(size: 17, weight: .black, design: .rounded))
+                HStack {
+                    metric("FLIGHTS", "\(flightsCompleted)")
+                    Spacer()
+                    metric("ARRIVALS", "\(successfulArrivals)")
+                }
+                Text("TIME IN SPACE  \(flightSecondsTotal / 60)m \(flightSecondsTotal % 60)s")
+                    .font(.system(size: 9, weight: .medium, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                HStack {
+                    reportMetric("DESTROYED", obstaclesDestroyed)
+                    reportMetric("NEAR MISSES", nearMissesTotal)
+                }
+                HStack {
+                    reportMetric("SHIELD SAVES", shieldBlocksTotal)
+                    reportMetric("✦ EARNED", stardustEarned)
+                }
+                Text("DISTANCE RECORDS")
+                    .font(.system(size: 9, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.secondary)
+                recordRow(.candy, bestCandyProgress)
+                recordRow(.frozen, bestFrozenProgress)
+                recordRow(.magma, bestMagmaProgress)
+                Button("Back to mission control") { screen = .menu }
+                    .font(.system(size: 10)).buttonStyle(.plain)
+            }.padding(.horizontal, 6)
+        }
+    }
+
+    private func recordRow(_ route: MissionRoute, _ progress: Double) -> some View {
+        HStack {
+            Text("\(route.symbol)  \(route.title)")
+            Spacer()
+            Text("\(Int(progress * 100))%")
+                .monospacedDigit().foregroundStyle(cyan)
+        }
+        .font(.system(size: 10, weight: .semibold))
+        .padding(6)
+        .background(cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
     }
 
     private var lab: some View {
@@ -438,7 +532,19 @@ struct ContentView: View {
         scene?.isPaused = true
         bestProgress = max(bestProgress, result.progress)
         bestStardust = max(bestStardust, result.stardust)
+        switch result.route {
+        case .candy: bestCandyProgress = max(bestCandyProgress, result.progress)
+        case .frozen: bestFrozenProgress = max(bestFrozenProgress, result.progress)
+        case .magma: bestMagmaProgress = max(bestMagmaProgress, result.progress)
+        }
         totalStardust += result.stardust
+        stardustEarned += result.stardust
+        flightsCompleted += 1
+        if result.arrived { successfulArrivals += 1 }
+        obstaclesDestroyed += result.destroyed
+        nearMissesTotal += result.nearMisses
+        shieldBlocksTotal += result.shieldBlocks
+        flightSecondsTotal += Int(result.elapsed.rounded())
         candyDiscovered = candyDiscovered || (result.arrived && result.route == .candy)
         screen = .results
     }
