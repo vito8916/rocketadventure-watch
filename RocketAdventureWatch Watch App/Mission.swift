@@ -1,7 +1,26 @@
 import Foundation
 
+enum MissionRoute: String, CaseIterable {
+    case candy, frozen, magma
+    var title: String {
+        switch self {
+        case .candy: "Candy Planet"
+        case .frozen: "Frozen Planet"
+        case .magma: "Magma Planet"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .candy: "🍭"
+        case .frozen: "❄️"
+        case .magma: "🌋"
+        }
+    }
+}
+
 /// Independent weapon and shield timers; rendering never owns gameplay cooldowns.
 struct Mission {
+    let route: MissionRoute
     static let duration: Double = 120
     static let weaponRechargeDuration: Double = 0.5
     static let shieldRechargeDuration: Double = 8
@@ -28,11 +47,12 @@ struct Mission {
         switch progress {
         case ..<0.15: "EARTH ORBIT"
         case ..<0.5: "DEEP SPACE"
-        case ..<0.8: "CANDY SYSTEM"
-        default: "CANDY APPROACH"
+        case ..<0.8: "\(route.title.uppercased()) SYSTEM"
+        default: "\(route.title.uppercased()) APPROACH"
         }
     }
-    init(hullLevel: Int = 0, laserLevel: Int = 0, shieldLevel: Int = 0) {
+    init(route: MissionRoute = .candy, hullLevel: Int = 0, laserLevel: Int = 0, shieldLevel: Int = 0) {
+        self.route = route
         maxLives = 3 + min(3, max(0, hullLevel))
         lives = maxLives
         weaponRecharge = max(0.25, Self.weaponRechargeDuration - Double(min(3, max(0, laserLevel))) * 0.06)

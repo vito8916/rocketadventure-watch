@@ -29,6 +29,7 @@ final class GameScene: SKScene {
         var drift: CGFloat
         let speed: CGFloat
         var checkedDodge = false
+        var fragmentsOnDestroy = false
     }
 
     func prepare() {
@@ -57,8 +58,17 @@ final class GameScene: SKScene {
             land.strokeColor = .clear
             earth.addChild(land)
         }
-        candyPlanet.fillColor = .magenta
-        candyPlanet.strokeColor = .purple
+        switch mission.route {
+        case .candy:
+            candyPlanet.fillColor = .magenta
+            candyPlanet.strokeColor = .purple
+        case .frozen:
+            candyPlanet.fillColor = .cyan
+            candyPlanet.strokeColor = .white
+        case .magma:
+            candyPlanet.fillColor = .orange
+            candyPlanet.strokeColor = .red
+        }
         candyPlanet.glowWidth = 6
         candyPlanet.zPosition = -3
         let rings = SKShapeNode(ellipseOf: CGSize(width: 138, height: 32))
@@ -186,6 +196,9 @@ final class GameScene: SKScene {
                         obstacles[i].health -= 1
                         if obstacles[i].health == 0 {
                             burst(at: node.position, color: .magenta)
+                            if obstacles[i].fragmentsOnDestroy {
+                                spawnFragments(at: node.position)
+                            }
                             node.removeFromParent()
                             mission.reward(3)
                         }
@@ -225,12 +238,22 @@ final class GameScene: SKScene {
     }
 
     private func spawn() {
-        let isCandy = Double.random(in: 0...1) < max(0, (mission.progress - 0.3) / 0.55)
+        let isDestination = Double.random(in: 0...1) < max(0, (mission.progress - 0.3) / 0.55)
         let kind = Int.random(in: 0...2)
         let radius: CGFloat = kind == 2 ? 15 : 11
         let node = SKNode()
-        if isCandy {
-            let label = SKLabelNode(text: ["🍬", "🍩", "🍭"][kind])
+        if isDestination || (mission.progress < 0.14 && kind == 0) {
+            let symbols: [String]
+            if !isDestination {
+                symbols = ["🛰️", "☄️", "🪨"]
+            } else {
+                switch mission.route {
+                case .candy: symbols = ["🍬", "🍩", "🍭"]
+                case .frozen: symbols = ["🧊", "💎", "❄️"]
+                case .magma: symbols = ["🔥", "🌋", "🪨"]
+                }
+            }
+            let label = SKLabelNode(text: symbols[kind])
             label.fontSize = radius * 2
             label.verticalAlignmentMode = .center
             node.addChild(label)
@@ -250,8 +273,21 @@ final class GameScene: SKScene {
         node.run(.repeatForever(.rotate(byAngle: 1, duration: 2)))
         addChild(node)
         obstacles.append(Obstacle(node: node, radius: radius, health: kind == 2 ? -1 : kind + 1,
-                                  drift: isCandy ? .random(in: -18...18) : 0,
-                                  speed: 42 + mission.progress * 30))
+                                  drift: isDestination && mission.route == .frozen ? .random(in: -38...38) : 0,
+                                  speed: 42 + mission.progress * 30,
+                                  fragmentsOnDestroy: isDestination && mission.route == .magma && kind == 0))
+    }
+
+    private func spawnFragments(at point: CGPoint) {
+        for side: CGFloat in [-1, 1] {
+            let shard = SKShapeNode(circleOfRadius: 5)
+            shard.fillColor = .orange
+            shard.strokeColor = .red
+            shard.position = point
+            addChild(shard)
+            obstacles.append(Obstacle(node: shard, radius: 5, health: 1, drift: side * 34,
+                                      speed: 90, fragmentsOnDestroy: false))
+        }
     }
 
     private func burst(at point: CGPoint, color: SKColor) {

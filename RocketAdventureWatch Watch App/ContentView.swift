@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var audioInterrupted = false
     @State private var scene: GameScene?
     @State private var mission = Mission()
+    @State private var selectedRoute: MissionRoute = .candy
     @State private var screen: Screen = .menu
     @State private var paused = false
     @State private var crown = 0.0
@@ -64,7 +65,7 @@ struct ContentView: View {
     private var menu: some View {
         ScrollView {
             VStack(spacing: 9) {
-                Text("✦  MISSION 01  ✦")
+                Text("✦  SELECT MISSION  ✦")
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                     .tracking(2).foregroundStyle(cyan)
                 Text("ROCKET\nADVENTURE")
@@ -75,10 +76,22 @@ struct ContentView: View {
                     Image("main-rocket")
                         .resizable().scaledToFit().frame(width: 21, height: 36)
                         .accessibilityLabel("Your rocket")
-                    Text("🍭").font(.system(size: 26))
+                    Text(selectedRoute.symbol).font(.system(size: 26))
                 }
-                Text("Earth → Candy Planet")
+                Text("Earth → \(selectedRoute.title)")
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
+                ForEach(MissionRoute.allCases, id: \.self) { route in
+                    Button {
+                        selectedRoute = route
+                    } label: {
+                        Text("\(route.symbol)  \(route.title)")
+                            .font(.system(size: 10, weight: .semibold))
+                            .frame(maxWidth: .infinity, minHeight: 25)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(selectedRoute == route ? cyan : .gray)
+                    .accessibilityAddTraits(selectedRoute == route ? .isSelected : [])
+                }
                 Button(action: launch) {
                     Label("Launch", systemImage: "paperplane.fill").fontWeight(.bold)
                 }.tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
@@ -244,11 +257,11 @@ struct ContentView: View {
         ScrollView {
             VStack(spacing: 8) {
                 if mission.arrived {
-                    Text("🍭").font(.system(size: 35))
+                    Text(mission.route.symbol).font(.system(size: 35))
                 } else {
                     Image("main-rocket").resizable().scaledToFit().frame(height: 40)
                 }
-                Text(mission.arrived ? "CANDY PLANET\nDISCOVERED" : "FLIGHT COMPLETE")
+                Text(mission.arrived ? "\(mission.route.title.uppercased())\nDISCOVERED" : "FLIGHT COMPLETE")
                     .font(.system(size: 17, weight: .black, design: .rounded))
                     .multilineTextAlignment(.center)
                 Text(mission.arrived ? "A sweet new world awaits." : "Refuel. Rebuild. Fly again.")
@@ -357,7 +370,7 @@ struct ContentView: View {
         audioInterrupted = false
         audio.restartJourney()
         let newScene = GameScene(size: CGSize(width: 198, height: 242))
-        newScene.mission = Mission(hullLevel: hullLevel, laserLevel: laserLevel, shieldLevel: shieldLevel)
+        newScene.mission = Mission(route: selectedRoute, hullLevel: hullLevel, laserLevel: laserLevel, shieldLevel: shieldLevel)
         newScene.scaleMode = .resizeFill
         newScene.prepare()
         newScene.haptics = haptics
@@ -388,7 +401,7 @@ struct ContentView: View {
         bestProgress = max(bestProgress, result.progress)
         bestStardust = max(bestStardust, result.stardust)
         totalStardust += result.stardust
-        candyDiscovered = candyDiscovered || result.arrived
+        candyDiscovered = candyDiscovered || (result.arrived && result.route == .candy)
         screen = .results
     }
 }
