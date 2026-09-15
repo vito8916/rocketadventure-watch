@@ -64,4 +64,12 @@ assert(magma.region == "EARTH ORBIT")
 var approaching = Mission(route: .frozen)
 approaching.advance(100)
 assert(approaching.region == "FROZEN PLANET APPROACH")
+assert(Difficulty.spawnInterval(progress: 0, route: .candy) >
+       Difficulty.spawnInterval(progress: 1, route: .candy))
+assert(Difficulty.obstacleSpeed(progress: 1) >
+       Difficulty.obstacleSpeed(progress: 0))
+assert(Difficulty.indestructibleChance(progress: 0) <
+       Difficulty.indestructibleChance(progress: 1))
+assert(Difficulty.spawnInterval(progress: -1, route: .candy) == 1.25)
+assert(Difficulty.field(progress: 0.8) == "INTENSE")
 print("Mission checks passed: independent recharge, repeated shots, shield recovery, immunity, hull damage, feedback, arrival, terminal state, rewards")

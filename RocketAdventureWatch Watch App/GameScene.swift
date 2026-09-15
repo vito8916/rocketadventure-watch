@@ -14,7 +14,7 @@ final class GameScene: SKScene {
     private var shots: [SKShapeNode] = []
     private var stars: [SKShapeNode] = []
     private var lastTime: TimeInterval = 0
-    private var spawnClock: Double = 1.5
+    private var spawnClock: Double = 1.25
     private var hudClock: Double = 0
     private var velocity: CGFloat = 0
     private var dragTarget: CGFloat?
@@ -159,7 +159,8 @@ final class GameScene: SKScene {
         spawnClock -= dt
         if spawnClock <= 0 && mission.progress < 0.97 {
             spawn()
-            spawnClock = Double.random(in: 0.65...1.15) - mission.progress * 0.2
+            spawnClock = Difficulty.spawnInterval(progress: mission.progress, route: mission.route)
+                * Double.random(in: 0.85...1.15)
         }
         // Fire only at a destructible target in the forward corridor.
         if obstacles.contains(where: {
@@ -239,7 +240,8 @@ final class GameScene: SKScene {
 
     private func spawn() {
         let isDestination = Double.random(in: 0...1) < max(0, (mission.progress - 0.3) / 0.55)
-        let kind = Int.random(in: 0...2)
+        let kind = Double.random(in: 0...1) < Difficulty.indestructibleChance(progress: mission.progress)
+            ? 2 : Int.random(in: 0...1)
         let radius: CGFloat = kind == 2 ? 15 : 11
         let node = SKNode()
         if isDestination || (mission.progress < 0.14 && kind == 0) {
@@ -274,7 +276,7 @@ final class GameScene: SKScene {
         addChild(node)
         obstacles.append(Obstacle(node: node, radius: radius, health: kind == 2 ? -1 : kind + 1,
                                   drift: isDestination && mission.route == .frozen ? .random(in: -38...38) : 0,
-                                  speed: 42 + mission.progress * 30,
+                                  speed: Difficulty.obstacleSpeed(progress: mission.progress),
                                   fragmentsOnDestroy: isDestination && mission.route == .magma && kind == 0))
     }
 

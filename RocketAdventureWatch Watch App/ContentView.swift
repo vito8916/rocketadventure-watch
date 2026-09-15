@@ -202,7 +202,7 @@ struct ContentView: View {
 
                     Text(mission.impactNotice > 0
                          ? (mission.lastImpact == .shield ? "SHIELD BLOCKED HIT" : "HIT · −1 HEART")
-                         : mission.region)
+                         : "\(mission.region) · \(Difficulty.field(progress: mission.progress))")
                         .font(.system(size: 8, weight: .semibold, design: .monospaced))
                         .foregroundStyle(mission.impactNotice > 0
                                          ? (mission.lastImpact == .shield ? cyan : .pink)
