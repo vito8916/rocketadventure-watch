@@ -23,7 +23,6 @@ final class GameScene: SKScene {
     private var ready = false
     private let earth = SKShapeNode(circleOfRadius: 75)
     private let candyPlanet = SKShapeNode(circleOfRadius: 52)
-    private let nebula = SKShapeNode(ellipseOf: CGSize(width: 150, height: 88))
 
     private struct Obstacle {
         let node: SKNode
@@ -49,12 +48,6 @@ final class GameScene: SKScene {
             addChild(star)
             stars.append(star)
         }
-        nebula.fillColor = mission.route == .magma ? .orange : (mission.route == .frozen ? .cyan : .magenta)
-        nebula.strokeColor = .clear
-        nebula.alpha = 0.08
-        nebula.zPosition = -4
-        nebula.position = CGPoint(x: size.width * 0.55, y: size.height * 0.72)
-        addChild(nebula)
         earth.fillColor = SKColor(red: 0.08, green: 0.4, blue: 0.75, alpha: 1)
         earth.strokeColor = .cyan
         earth.glowWidth = 4
@@ -174,8 +167,6 @@ final class GameScene: SKScene {
         }
         earth.position = CGPoint(x: size.width * 0.3, y: -45 - mission.progress * 650)
         candyPlanet.position = CGPoint(x: size.width * 0.72, y: size.height + 75 - max(0, mission.progress - 0.65) * 300)
-        nebula.position.y = size.height * 0.72 - mission.progress * 40
-        nebula.alpha = 0.04 + mission.progress * 0.13
         switch mission.route {
         case .candy:
             backgroundColor = SKColor(red: 0.025 + mission.progress * 0.12, green: 0.035, blue: 0.10 + mission.progress * 0.12, alpha: 1)

@@ -52,6 +52,6 @@ xcodebuild -project RocketAdventureWatch.xcodeproj \
 
 Each phase starts from the preceding phase and has its own commit. `main` stays at the known playable baseline (`8e6046e`). The branch chain is:
 
-`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression` → `codex/route-music`.
+`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression` → `codex/route-music` → `codex/remove-oval-sky`.
 
 Check out any earlier branch to return to that completed stage. The latest branch includes all changes.
