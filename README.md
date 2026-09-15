@@ -23,10 +23,10 @@ Flight reports show distance, Stardust, shots fired, obstacles destroyed, near m
 - `Difficulty.swift`: progression of obstacle speed, frequency, and toughness.
 - `GameScene.swift`: routes, procedural scenery, ships, obstacles, steering, shots, and collisions.
 - `ContentView.swift`: mission selection, Rocket Lab, HUD, guide, results, and saved records.
-- `GameAudio.swift`: two looping songs, event sounds, saved mute and volume settings, and audio interruptions.
+- `GameAudio.swift`: welcome music, a song for each route, event sounds, saved mute and volume settings, and audio interruptions.
 - `Tests/main.swift`: executable checks for mission and difficulty rules.
 
-The supplied PNG rocket art is in `Assets.xcassets`, including 1x/2x/3x sizes for both rockets. Audio is in `Audio`: `welcome-song.mp3` for menus, `level-1-song.wav` for flight, `fire-sound.mp3`, and new WAV effects for collision, shield block, obstacle explosion, upgrades, and confirmation. The build uses copied assets and does not depend on the external `assets` folder. Original source files are unchanged.
+The supplied PNG rocket art is in `Assets.xcassets`, including 1x/2x/3x sizes for both rockets. Audio is in `Audio`: `welcome-song.mp3` for menus; `level-1-song.wav` for Candy, `level-2-song.mp3` for Frozen, and `level-3-song.wav` for Magma; `fire-sound.mp3`; and WAV effects for collision, shield block, obstacle explosion, upgrades, and confirmation. Each route song loops until the flight ends or pauses. The build uses copied assets and does not depend on the external `assets` folder. Original source files are unchanged.
 
 Music and effects have separate switches and volume sliders in Flight guide. Audio pauses when the app is inactive; interruptions pause the flight for manual resume.
 
@@ -52,6 +52,6 @@ xcodebuild -project RocketAdventureWatch.xcodeproj \
 
 Each phase starts from the preceding phase and has its own commit. `main` stays at the known playable baseline (`8e6046e`). The branch chain is:
 
-`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression`.
+`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression` → `codex/route-music`.
 
-Check out any earlier branch to return to that completed stage. The final branch includes all six phases.
+Check out any earlier branch to return to that completed stage. The latest branch includes all changes.

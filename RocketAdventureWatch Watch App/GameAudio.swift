@@ -4,7 +4,26 @@ import OSLog
 /// Owns the players so short SwiftUI redraws never restart songs or allocate sounds.
 @MainActor
 final class GameAudio {
-    enum Track: String { case welcome = "welcome-song", journey = "level-1-song" }
+    enum Track: String {
+        case welcome = "welcome-song"
+        case candy = "level-1-song"
+        case frozen = "level-2-song"
+        case magma = "level-3-song"
+
+        static func forRoute(_ route: MissionRoute) -> Track {
+            switch route {
+            case .candy: .candy
+            case .frozen: .frozen
+            case .magma: .magma
+            }
+        }
+        var fileExtension: String {
+            switch self {
+            case .welcome, .frozen: "mp3"
+            case .candy, .magma: "wav"
+            }
+        }
+    }
     enum Effect: String { case fire = "fire-sound", impact, explosion, shield, upgrade, confirm }
     private let logger = Logger(subsystem: "flatsqr.RocketAdventureWatch", category: "Audio")
     private var music: AVAudioPlayer?
@@ -35,7 +54,7 @@ final class GameAudio {
             if currentTrack != track || music == nil {
                 music?.stop()
                 music = nil
-                music = try makePlayer(name: track.rawValue, extension: track == .welcome ? "mp3" : "wav")
+                music = try makePlayer(name: track.rawValue, extension: track.fileExtension)
                 music?.numberOfLoops = -1
                 currentTrack = track
             }
@@ -77,8 +96,8 @@ final class GameAudio {
         sessionActive = false
     }
 
-    func restartJourney() {
-        if currentTrack == .journey { music?.currentTime = 0 }
+    func restartJourney(for route: MissionRoute) {
+        if currentTrack == .forRoute(route) { music?.currentTime = 0 }
     }
 
     private func makePlayer(name: String, extension suffix: String) throws -> AVAudioPlayer {

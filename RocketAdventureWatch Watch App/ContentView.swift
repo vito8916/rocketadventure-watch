@@ -559,7 +559,7 @@ struct ContentView: View {
     }
 
     private func syncAudio() {
-        audio.update(track: screen == .flight ? .journey : .welcome,
+        audio.update(track: screen == .flight ? .forRoute(mission.route) : .welcome,
                      musicEnabled: musicEnabled, effectsEnabled: soundEffectsEnabled,
                      musicVolume: musicVolume, effectVolume: effectVolume,
                      audible: scenePhase == .active && !audioInterrupted && (screen != .flight || !paused))
@@ -569,7 +569,7 @@ struct ContentView: View {
         guard isUnlocked(selectedRoute) else { return }
         audioInterrupted = false
         audio.play(.confirm)
-        audio.restartJourney()
+        audio.restartJourney(for: selectedRoute)
         let newScene = GameScene(size: CGSize(width: 198, height: 242))
         newScene.mission = Mission(route: selectedRoute,
                                    hullLevel: level(for: .hull),
