@@ -242,16 +242,19 @@ struct ContentView: View {
                             }
                             .offset(y: -17)
                             Spacer()
-                            Text("\(Int(mission.progress * 100))%")
-                                .monospacedDigit().foregroundStyle(cyan)
-                                .accessibilityLabel("Mission progress \(Int(mission.progress * 100)) percent")
                             // Reserve the separate pause button's full touch target.
                             Color.clear.frame(width: 44, height: 44)
                         }
                         .font(.system(size: 10, weight: .bold))
                         .offset(y: -10)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .allowsHitTesting(false)
+
+                    VStack {
                         HStack(alignment: .top) {
-                            VStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 SystemStatusRing(
                                     title: "Shield", icon: "shield.fill",
                                     progress: mission.shieldCharge,
@@ -266,22 +269,28 @@ struct ContentView: View {
                                 )
                             }
                             Spacer()
-                            HStack(spacing: 3) {
-                                Image(systemName: "sparkle")
-                                Text("\(mission.stardust)")
-                                    .monospacedDigit()
+                            VStack(alignment: .trailing, spacing: 8) {
+                                Text("\(Int(mission.progress * 100))%")
+                                    .font(.system(size: 10, weight: .bold))
+                                    .monospacedDigit().foregroundStyle(cyan)
+                                    .accessibilityLabel("Mission progress \(Int(mission.progress * 100)) percent")
+                                HStack(spacing: 3) {
+                                    Image(systemName: "sparkle")
+                                    Text("\(mission.stardust)")
+                                        .monospacedDigit()
+                                }
+                                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                                .foregroundStyle(.yellow)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("Stardust earned this flight")
+                                .accessibilityValue("\(mission.stardust)")
                             }
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
-                            .foregroundStyle(.yellow)
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("Stardust earned this flight")
-                            .accessibilityValue("\(mission.stardust)")
+                            .padding(.top, 12)
                         }
+                        .padding(.top, 12)
                         Spacer()
-
                     }
                     .padding(.horizontal, 10)
-                    .padding(.bottom, 4)
                     .allowsHitTesting(false)
 
                     VStack {
@@ -707,10 +716,7 @@ private struct SystemStatusRing: View {
     private let dotCount = 12
 
     var body: some View {
-        VStack(spacing: 2) {
-            Text(title.uppercased())
-                .font(.system(size: 6, weight: .bold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.7))
+        HStack(spacing: 4) {
             ZStack {
                 Circle().fill(flashing ? tint.opacity(0.35) : .black.opacity(0.2))
                 ForEach(0..<dotCount, id: \.self) { index in
@@ -726,12 +732,17 @@ private struct SystemStatusRing: View {
                     .scaleEffect(flashing ? 1.2 : 1)
             }
             .frame(width: 30, height: 30)
-            Text(status)
-                .font(.system(size: 7, weight: .bold, design: .monospaced))
-                .monospacedDigit()
-                .foregroundStyle(tint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title.uppercased())
+                    .font(.system(size: 6, weight: .bold, design: .monospaced))
+                    .foregroundStyle(.white.opacity(0.7))
+                Text(status)
+                    .font(.system(size: 7, weight: .bold, design: .monospaced))
+                    .monospacedDigit()
+                    .foregroundStyle(tint)
+            }
         }
-        .frame(width: 36)
+        .frame(height: 34)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(status == "READY" ? "Ready" : (status == "FIRING" ? "Firing" : "Recharging, \(status) remaining"))
