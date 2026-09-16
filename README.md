@@ -7,14 +7,14 @@ A two-minute space flight built with SwiftUI and SpriteKit for watchOS 26. Start
 Open `RocketAdventureWatch.xcodeproj` in Xcode 27, select the **RocketAdventureWatch Watch App** scheme, and run on a watchOS 26 or newer Watch or simulator. A physical Watch needs a configured signing team.
 
 - Turn the Digital Crown or drag horizontally to steer. The laser fires automatically at destructible targets ahead.
-- The shield blocks one collision, then recharges. Another collision during its recharge costs a heart. Laser and shield recharge independently; their labeled dotted rings show READY or the remaining time.
+- The shield blocks one collision, then recharges. Another collision during its recharge costs a heart. Laser and shield recharge independently; their dotted rings fill toward readiness, with each system name below its icon.
 - Orange-rimmed obstacles cannot be destroyed. Candy starts fast and grows dense; Frozen adds frequent paired waves that drift sideways; Magma has the shortest gaps, the fastest debris, and frequent fragments from destroyed rocks. Each route increases its pressure near the destination.
 - Destroy an obstacle for 3 Stardust, narrowly dodge one for 5, and arrive for a 100 Stardust bonus. Ended flights bank the Stardust earned.
-- Rocket Lab spends banked Stardust on more hearts, quicker laser recharge, or quicker shield recharge. Classic is owned from the start. Blue Comet costs 300 Stardust once, then can be selected freely. Each rocket has its own upgrade levels: Blue begins at Mk 1, while Classic keeps any upgrades already purchased.
+- Rocket Lab spends banked Stardust on more hearts, quicker laser recharge, or quicker shield recharge. The three upgrade purchases double by tier: Shield costs 600/1,200/2,400; Laser 700/1,400/2,800; Hull 800/1,600/3,200. Classic is owned from the start. Blue Comet costs 300 Stardust once, then can be selected freely. Each rocket has its own upgrade levels: Blue begins at Mk 1, while Classic keeps any upgrades already purchased.
 - Pause to resume or end a flight. Leaving the app pauses the mission until you resume.
-- Rocket Lab, Flight records, and Flight guide use watchOS `NavigationStack` navigation, including the standard system back control.
+- Rocket Lab, Flight records, Flight guide, and flight results use watchOS `NavigationStack` navigation, including the standard system back control.
 
-Flight reports show distance, Stardust, shots fired, obstacles destroyed, near misses, shield saves, and hull hits. Flight records save cumulative totals and a distance record for each destination. The **Reset scores** button asks for confirmation, then clears those records and totals while keeping the Stardust bank, rockets, upgrades, and unlocked destinations. Scores persist locally; an active flight is not restored after app termination.
+Flight reports show distance, Stardust, shots fired, obstacles destroyed, near misses, shield saves, and hull hits. Flight records save cumulative totals and a distance record for each destination. The **Reset game** button asks for confirmation, then clears all progress, Stardust, rockets, upgrades, unlocked destinations, and settings. Progress persists locally; an active flight is not restored after app termination.
 
 ## Code and assets
 

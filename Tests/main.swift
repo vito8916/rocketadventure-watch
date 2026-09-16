@@ -60,9 +60,13 @@ assert(abs(upgraded.shieldRecharge - 4.7) < 0.001)
 assert(upgraded.fire())
 upgraded.advance(0.38)
 assert(upgraded.weaponReady)
-assert(RocketUpgrade.hull.price(for: 0) == 60)
-assert(RocketUpgrade.hull.price(for: 2) == 180)
-assert(RocketUpgrade.hull.price(for: 3) == nil)
+for (upgrade, basePrice) in [(RocketUpgrade.shield, 600), (.laser, 700), (.hull, 800)] {
+    for level in 0..<RocketUpgrade.maxLevel {
+        assert(upgrade.price(for: level) == basePrice * (1 << level))
+    }
+    assert(upgrade.price(for: -1) == nil)
+    assert(upgrade.price(for: RocketUpgrade.maxLevel) == nil)
+}
 let frozen = Mission(route: .frozen)
 let magma = Mission(route: .magma)
 assert(frozen.route.title == "Frozen Planet")

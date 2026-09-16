@@ -25,8 +25,17 @@ enum RocketUpgrade: String, CaseIterable {
         case .shield: "shield.fill"
         }
     }
+    private var basePrice: Int {
+        switch self {
+        case .hull: 800
+        case .laser: 700
+        case .shield: 600
+        }
+    }
     func price(for level: Int) -> Int? {
         guard (0..<Self.maxLevel).contains(level) else { return nil }
-        return (level + 1) * 60
+        // Each additional upgrade is a longer-term goal, while the first
+        // already costs more than a single arrival reward (100 Stardust).
+        return basePrice * (1 << level)
     }
 }
