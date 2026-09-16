@@ -41,7 +41,7 @@ struct ContentView: View {
     @State private var screen: Screen = .menu
     @State private var navigationPath: [Destination] = []
     @State private var paused = false
-    @State private var showResetScores = false
+    @State private var showResetGame = false
     @State private var crown = 0.0
     @FocusState private var steeringFocused: Bool
 
@@ -118,11 +118,11 @@ struct ContentView: View {
                 syncAudio()
             }
         }
-        .alert("Reset scores?", isPresented: $showResetScores) {
+        .alert("Reset game?", isPresented: $showResetGame) {
             Button("Cancel", role: .cancel) { }
-            Button("Reset scores", role: .destructive, action: resetScores)
+            Button("Erase all progress", role: .destructive, action: resetGame)
         } message: {
-            Text("Clears best distances and flight statistics. Stardust, rockets, upgrades, and unlocked planets stay available.")
+            Text("Erase records, Stardust, unlocked planets, rockets, upgrades, and settings? This cannot be undone.")
         }
     }
 
@@ -151,12 +151,25 @@ struct ContentView: View {
                     Label("Launch", systemImage: "paperplane.fill").fontWeight(.bold)
                 }.tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
                 NavigationLink(value: Destination.lab) {
-                    Text("Rocket Lab  ✦ \(totalStardust)")
-                        .font(.system(size: 11, weight: .semibold))
+                    HStack {
+                        Text("Rocket Lab")
+                        Spacer()
+                        Text("✦ \(totalStardust)")
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .padding(.horizontal, 12)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(cyan.opacity(0.10), in: RoundedRectangle(cornerRadius: 11))
+                    .contentShape(RoundedRectangle(cornerRadius: 11))
                 }
                 .buttonStyle(.plain).foregroundStyle(cyan)
                 NavigationLink(value: Destination.stats) {
-                    Text("Flight records").font(.system(size: 11))
+                    Text("Flight records")
+                        .font(.system(size: 12, weight: .semibold))
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .background(cyan.opacity(0.10), in: RoundedRectangle(cornerRadius: 11))
+                        .contentShape(RoundedRectangle(cornerRadius: 11))
                 }
                 .buttonStyle(.plain).foregroundStyle(cyan)
                 musicButton
@@ -254,7 +267,7 @@ struct ContentView: View {
 
                     VStack {
                         HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 4) {
+                            VStack(spacing: 4) {
                                 SystemStatusRing(
                                     title: "Shield", icon: "shield.fill",
                                     progress: mission.shieldCharge,
@@ -419,19 +432,7 @@ struct ContentView: View {
                     navigationPath.append(.stats)
                 }
                     .font(.system(size: 11)).foregroundStyle(cyan)
-                Button("Choose mission", action: closeResults)
-                .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
             }.padding(.horizontal, 6)
-        }
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button(action: closeResults) {
-                    Image(systemName: "xmark")
-                }
-                .accessibilityLabel("Close results")
-                .accessibilityHint("Return to mission selection")
-            }
         }
     }
 
@@ -479,7 +480,7 @@ struct ContentView: View {
                 recordRow(.candy, bestCandyProgress)
                 recordRow(.frozen, bestFrozenProgress)
                 recordRow(.magma, bestMagmaProgress)
-                Button("Reset scores") { showResetScores = true }
+                Button("Reset game") { showResetGame = true }
                     .font(.system(size: 11, weight: .semibold))
                     .tint(.red).buttonStyle(.bordered)
             }.padding(.horizontal, 6)
@@ -602,9 +603,9 @@ struct ContentView: View {
                 Text("Turn the Crown or drag to steer. Reach your chosen planet in two minutes.")
                 Text("Reach Candy Planet to unlock Frozen Planet. Reach Frozen Planet to unlock Magma Planet.")
                 Text("Buy Blue Comet once in Rocket Lab. Upgrades belong to each rocket: a new rocket begins at Mk 1, and the Classic keeps its own upgrades.")
-                Text("LASER: always equipped. Fires automatically at destructible targets ahead. Its base recharge is 0.5 seconds; Rocket Lab upgrades make it faster. FIRING flashes when a shot launches.")
+                Text("LASER: always equipped. Fires automatically at destructible targets ahead. Its base recharge is 0.5 seconds; Rocket Lab upgrades make it faster. The laser icon flashes when a shot launches.")
                 Text("SHIELD: blocks one collision, then recharges. Its base recharge is 8 seconds; upgrades make it faster. Another hit while it recharges costs one heart. Firing never drains your shield.")
-                Text("The dotted rings fill as each system recharges. READY means it can act; a countdown means it is recharging.")
+                Text("The dotted rings fill as each system recharges. A full ring means it is ready; the icons flash when a shield blocks a hit or the laser fires.")
                 Text("Avoid orange-rimmed rocks and lollipops: lasers cannot destroy them.")
                 Text("Candy starts fast and becomes dense. Frozen sends paired waves of drifting ice. Magma launches the fastest waves, and destroyed rocks often split into shards. Every route intensifies near the planet.")
                 Text("Earn Stardust by destroying obstacles, narrowly dodging them, and arriving safely.")
@@ -626,9 +627,25 @@ struct ContentView: View {
         .navigationTitle("Flight Guide")
     }
 
-    private func resetScores() {
+    private func resetGame() {
         bestProgress = 0
         bestStardust = 0
+        totalStardust = 0
+        candyDiscovered = false
+        frozenDiscovered = false
+        haptics = true
+        musicEnabled = true
+        soundEffectsEnabled = true
+        musicVolume = 0.35
+        effectVolume = 0.65
+        hullLevel = 0
+        laserLevel = 0
+        shieldLevel = 0
+        rocketSkinRaw = RocketSkin.classic.rawValue
+        blueRocketOwned = false
+        blueHullLevel = 0
+        blueLaserLevel = 0
+        blueShieldLevel = 0
         bestCandyProgress = 0
         bestFrozenProgress = 0
         bestMagmaProgress = 0
@@ -639,7 +656,17 @@ struct ContentView: View {
         shieldBlocksTotal = 0
         stardustEarned = 0
         flightSecondsTotal = 0
+        // Do not import pre-reset records again when the home screen reappears.
         routeRecordMigrated = true
+        selectedRoute = .candy
+        mission = Mission()
+        scene = nil
+        paused = false
+        audioInterrupted = false
+        crown = 0
+        steeringFocused = false
+        screen = .menu
+        navigationPath.removeAll()
     }
 
     private func syncAudio() {
@@ -684,11 +711,6 @@ struct ContentView: View {
         steeringFocused = false
     }
 
-    private func closeResults() {
-        scene = nil
-        navigationPath.removeAll()
-    }
-
     private func finish(_ result: Mission) {
         guard screen == .flight else { return }
         mission = result
@@ -711,12 +733,13 @@ struct ContentView: View {
         flightSecondsTotal += Int(result.elapsed.rounded())
         candyDiscovered = candyDiscovered || (result.arrived && result.route == .candy)
         frozenDiscovered = frozenDiscovered || (result.arrived && result.route == .frozen)
+        scene = nil
         screen = .menu
         navigationPath.append(.results)
     }
 }
 
-/// Independent charge, a named system, and an explicit ready/countdown state.
+/// Independent charge for each system; readiness remains available to VoiceOver.
 private struct SystemStatusRing: View {
     let title: String
     let icon: String
@@ -729,7 +752,7 @@ private struct SystemStatusRing: View {
     private let dotCount = 12
 
     var body: some View {
-        HStack(spacing: 4) {
+        VStack(spacing: 2) {
             ZStack {
                 Circle().fill(flashing ? tint.opacity(0.35) : .black.opacity(0.2))
                 ForEach(0..<dotCount, id: \.self) { index in
@@ -745,17 +768,11 @@ private struct SystemStatusRing: View {
                     .scaleEffect(flashing ? 1.2 : 1)
             }
             .frame(width: 30, height: 30)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title.uppercased())
-                    .font(.system(size: 6, weight: .bold, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.7))
-                Text(status)
-                    .font(.system(size: 7, weight: .bold, design: .monospaced))
-                    .monospacedDigit()
-                    .foregroundStyle(tint)
-            }
+            Text(title.uppercased())
+                .font(.system(size: 7, weight: .bold, design: .monospaced))
+                .foregroundStyle(.white.opacity(0.7))
         }
-        .frame(height: 34)
+        .frame(width: 36)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(status == "READY" ? "Ready" : (status == "FIRING" ? "Firing" : "Recharging, \(status) remaining"))
