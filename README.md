@@ -12,6 +12,7 @@ Open `RocketAdventureWatch.xcodeproj` in Xcode 27, select the **RocketAdventureW
 - Destroy an obstacle for 3 Stardust, narrowly dodge one for 5, and arrive for a 100 Stardust bonus. Ended flights bank the Stardust earned.
 - Rocket Lab spends banked Stardust on more hearts, quicker laser recharge, or quicker shield recharge. Classic is owned from the start. Blue Comet costs 300 Stardust once, then can be selected freely. Each rocket has its own upgrade levels: Blue begins at Mk 1, while Classic keeps any upgrades already purchased.
 - Pause to resume or end a flight. Leaving the app pauses the mission until you resume.
+- Rocket Lab, Flight records, and Flight guide use watchOS `NavigationStack` navigation, including the standard system back control.
 
 Flight reports show distance, Stardust, shots fired, obstacles destroyed, near misses, shield saves, and hull hits. Flight records save cumulative totals and a distance record for each destination. The **Reset scores** button asks for confirmation, then clears those records and totals while keeping the Stardust bank, rockets, upgrades, and unlocked destinations. Scores persist locally; an active flight is not restored after app termination.
 
@@ -52,6 +53,6 @@ xcodebuild -project RocketAdventureWatch.xcodeproj \
 
 Each phase starts from the preceding phase and has its own commit. `main` stays at the known playable baseline (`8e6046e`). The branch chain is:
 
-`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression` → `codex/route-music` → `codex/remove-oval-sky` → `codex/menu-navigation-scores` → `codex/difficulty-identities` → `codex/challenge-close-icon`.
+`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression` → `codex/route-music` → `codex/remove-oval-sky` → `codex/menu-navigation-scores` → `codex/difficulty-identities` → `codex/challenge-close-icon` → `codex/native-watch-navigation`.
 
 Check out any earlier branch to return to that completed stage. The latest branch includes all changes.

@@ -39,12 +39,14 @@ struct ContentView: View {
     @State private var mission = Mission()
     @State private var selectedRoute: MissionRoute = .candy
     @State private var screen: Screen = .menu
+    @State private var navigationPath: [Destination] = []
     @State private var paused = false
     @State private var showResetScores = false
     @State private var crown = 0.0
     @FocusState private var steeringFocused: Bool
 
-    private enum Screen { case menu, flight, results, guide, lab, stats }
+    private enum Screen { case menu, flight, results }
+    private enum Destination: Hashable { case guide, lab, stats }
     private let cyan = Color(red: 0.35, green: 0.95, blue: 0.94)
     private var rocketSkin: RocketSkin {
         let selected = RocketSkin(rawValue: rocketSkinRaw) ?? .classic
@@ -55,15 +57,24 @@ struct ContentView: View {
     }
 
     var body: some View {
-        ZStack {
-            Color(red: 0.025, green: 0.035, blue: 0.10).ignoresSafeArea()
-            switch screen {
-            case .menu: menu
-            case .guide: guide
-            case .flight: flight
-            case .results: results
-            case .lab: lab
-            case .stats: stats
+        NavigationStack(path: $navigationPath) {
+            ZStack {
+                Color(red: 0.025, green: 0.035, blue: 0.10).ignoresSafeArea()
+                switch screen {
+                case .menu: menu
+                case .flight: flight
+                case .results: results
+                }
+            }
+            .navigationDestination(for: Destination.self) { destination in
+                ZStack {
+                    Color(red: 0.025, green: 0.035, blue: 0.10).ignoresSafeArea()
+                    switch destination {
+                    case .guide: guide
+                    case .lab: lab
+                    case .stats: stats
+                    }
+                }
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -139,13 +150,20 @@ struct ContentView: View {
                 Button(action: launch) {
                     Label("Launch", systemImage: "paperplane.fill").fontWeight(.bold)
                 }.tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
-                Button("Rocket Lab  ✦ \(totalStardust)") { screen = .lab }
-                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(cyan)
-                Button("Flight records") { screen = .stats }
-                    .font(.system(size: 11)).foregroundStyle(cyan)
+                NavigationLink(value: Destination.lab) {
+                    Text("Rocket Lab  ✦ \(totalStardust)")
+                        .font(.system(size: 11, weight: .semibold))
+                }
+                .buttonStyle(.plain).foregroundStyle(cyan)
+                NavigationLink(value: Destination.stats) {
+                    Text("Flight records").font(.system(size: 11))
+                }
+                .buttonStyle(.plain).foregroundStyle(cyan)
                 musicButton
-                Button("Flight guide") { screen = .guide }
-                    .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
+                NavigationLink(value: Destination.guide) {
+                    Text("Flight guide").font(.system(size: 11))
+                }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
                 if bestProgress > 0 {
                     Text("BEST \(Int(bestProgress * 100))%  ·  ✦ \(bestStardust)")
                         .font(.system(size: 9, design: .monospaced)).foregroundStyle(cyan)
@@ -339,7 +357,7 @@ struct ContentView: View {
     }
 
     private var results: some View {
-        secondaryScreen {
+        ScrollView {
             VStack(spacing: 8) {
                 if mission.arrived {
                     Text(mission.route.symbol).font(.system(size: 35))
@@ -382,11 +400,22 @@ struct ContentView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .tint(cyan).buttonStyle(.bordered)
                 }
-                Button("Upgrade rocket") { scene = nil; screen = .lab }
+                Button("Upgrade rocket") {
+                    scene = nil
+                    navigationPath.append(.lab)
+                }
                     .font(.system(size: 11)).foregroundStyle(cyan)
-                Button("All flight records") { scene = nil; screen = .stats }
+                Button("All flight records") {
+                    scene = nil
+                    navigationPath.append(.stats)
+                }
                     .font(.system(size: 11)).foregroundStyle(cyan)
-            }
+                Button("Mission control") {
+                    scene = nil
+                    screen = .menu
+                }
+                .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
+            }.padding(.horizontal, 6)
         }
     }
 
@@ -410,10 +439,8 @@ struct ContentView: View {
     }
 
     private var stats: some View {
-        secondaryScreen {
+        ScrollView {
             VStack(spacing: 9) {
-                Text("FLIGHT RECORDS")
-                    .font(.system(size: 17, weight: .black, design: .rounded))
                 HStack {
                     metric("FLIGHTS", "\(flightsCompleted)")
                     Spacer()
@@ -439,8 +466,9 @@ struct ContentView: View {
                 Button("Reset scores") { showResetScores = true }
                     .font(.system(size: 11, weight: .semibold))
                     .tint(.red).buttonStyle(.bordered)
-            }
+            }.padding(.horizontal, 6)
         }
+        .navigationTitle("Flight Records")
     }
 
     private func recordRow(_ route: MissionRoute, _ progress: Double) -> some View {
@@ -456,10 +484,8 @@ struct ContentView: View {
     }
 
     private var lab: some View {
-        secondaryScreen {
+        ScrollView {
             VStack(spacing: 8) {
-                Text("ROCKET LAB")
-                    .font(.system(size: 17, weight: .black, design: .rounded))
                 Text("STARDUST BANK  ✦ \(totalStardust)")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundStyle(cyan)
@@ -513,8 +539,9 @@ struct ContentView: View {
                     .padding(7)
                     .background(cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
                 }
-            }
+            }.padding(.horizontal, 6)
         }
+        .navigationTitle("Rocket Lab")
     }
 
     private func level(for upgrade: RocketUpgrade) -> Int {
@@ -554,9 +581,8 @@ struct ContentView: View {
     }
 
     private var guide: some View {
-        secondaryScreen {
+        ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("FLIGHT GUIDE").font(.system(size: 17, weight: .black, design: .rounded))
                 Text("Turn the Crown or drag to steer. Reach your chosen planet in two minutes.")
                 Text("Reach Candy Planet to unlock Frozen Planet. Reach Frozen Planet to unlock Magma Planet.")
                 Text("Buy Blue Comet once in Rocket Lab. Upgrades belong to each rocket: a new rocket begins at Mk 1, and the Classic keeps its own upgrades.")
@@ -579,34 +605,9 @@ struct ContentView: View {
                 Toggle("Haptics", isOn: $haptics).tint(cyan)
                 Text("BANK  ✦ \(totalStardust)").foregroundStyle(cyan)
                 if candyDiscovered { Text("Candy Planet discovered ✓").foregroundStyle(cyan) }
-            }.font(.system(size: 12))
+            }.font(.system(size: 12)).padding(.horizontal, 6)
         }
-    }
-
-    private func secondaryScreen<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        ZStack(alignment: .topLeading) {
-            ScrollView {
-                content()
-                    .padding(.horizontal, 6)
-                    .padding(.top, 32)
-            }
-            closeButton.padding(.leading, 6)
-        }
-    }
-
-    private var closeButton: some View {
-        Button {
-            scene = nil
-            screen = .menu
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 12, weight: .bold))
-                .frame(width: 30, height: 30)
-                .background(.gray.opacity(0.38), in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Close")
+        .navigationTitle("Flight Guide")
     }
 
     private func resetScores() {
@@ -634,6 +635,7 @@ struct ContentView: View {
 
     private func launch() {
         guard isUnlocked(selectedRoute) else { return }
+        navigationPath.removeAll()
         audioInterrupted = false
         audio.play(.confirm)
         audio.restartJourney(for: selectedRoute)
