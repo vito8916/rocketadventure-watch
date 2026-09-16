@@ -22,6 +22,10 @@ struct ContentView: View {
     @AppStorage("blueHullLevel") private var blueHullLevel = 0
     @AppStorage("blueLaserLevel") private var blueLaserLevel = 0
     @AppStorage("blueShieldLevel") private var blueShieldLevel = 0
+    @AppStorage("pinkRocketOwned") private var pinkRocketOwned = false
+    @AppStorage("pinkHullLevel") private var pinkHullLevel = 0
+    @AppStorage("pinkLaserLevel") private var pinkLaserLevel = 0
+    @AppStorage("pinkShieldLevel") private var pinkShieldLevel = 0
     @AppStorage("flightsCompleted") private var flightsCompleted = 0
     @AppStorage("successfulArrivals") private var successfulArrivals = 0
     @AppStorage("obstaclesDestroyed") private var obstaclesDestroyed = 0
@@ -50,7 +54,14 @@ struct ContentView: View {
     private let cyan = Color(red: 0.35, green: 0.95, blue: 0.94)
     private var rocketSkin: RocketSkin {
         let selected = RocketSkin(rawValue: rocketSkinRaw) ?? .classic
-        return selected == .blue && !blueRocketOwned ? .classic : selected
+        return owns(selected) ? selected : .classic
+    }
+    private func owns(_ skin: RocketSkin) -> Bool {
+        switch skin {
+        case .classic: true
+        case .blue: blueRocketOwned
+        case .pink: pinkRocketOwned
+        }
     }
     private func isUnlocked(_ route: MissionRoute) -> Bool {
         route.isUnlocked(candyDiscovered: candyDiscovered, frozenDiscovered: frozenDiscovered)
@@ -93,8 +104,8 @@ struct ContentView: View {
                 candyDiscovered = true
                 frozenDiscovered = true
             }
-            // The previously free Blue Comet now requires a purchase; Classic keeps old upgrades.
-            if !blueRocketOwned && rocketSkinRaw == RocketSkin.blue.rawValue {
+            // A saved selection must still be owned; earlier Blue purchases stay owned.
+            if !owns(RocketSkin(rawValue: rocketSkinRaw) ?? .classic) {
                 rocketSkinRaw = RocketSkin.classic.rawValue
             }
             syncAudio()
@@ -506,28 +517,37 @@ struct ContentView: View {
                 Text("STARDUST BANK  ✦ \(totalStardust)")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .foregroundStyle(cyan)
-                Text("YOUR ROCKET").font(.system(size: 9, weight: .bold, design: .monospaced))
+                Text("CHOOSE ROCKET").font(.system(size: 9, weight: .bold, design: .monospaced))
                     .foregroundStyle(.secondary)
-                HStack(spacing: 6) {
+                VStack(spacing: 6) {
                     ForEach(RocketSkin.allCases, id: \.self) { skin in
+                        let owned = owns(skin)
                         Button {
                             chooseRocket(skin)
                         } label: {
-                            VStack(spacing: 3) {
-                                Image(skin.image).resizable().scaledToFit().frame(height: 35)
-                                Text(skin.title).font(.system(size: 9, weight: .semibold))
-                                Text(skin == rocketSkin ? "IN USE"
-                                     : (skin == .blue && !blueRocketOwned
-                                        ? "BUY  ✦ \(skin.purchasePrice)" : "SELECT"))
-                                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                            HStack(spacing: 10) {
+                                Image(skin.image).resizable().scaledToFit().frame(width: 32, height: 48)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(skin.title).font(.system(size: 11, weight: .semibold))
+                                    Text(skin == rocketSkin ? "IN USE"
+                                         : (owned ? "SELECT" : "BUY  ✦ \(skin.purchasePrice)"))
+                                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(skin == rocketSkin ? cyan : .secondary)
+                                }
+                                Spacer(minLength: 0)
                             }
-                            .frame(maxWidth: .infinity, minHeight: 72)
+                            .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+                            .padding(.horizontal, 10)
+                            .background(skin == rocketSkin ? cyan.opacity(0.14) : .white.opacity(0.05),
+                                        in: RoundedRectangle(cornerRadius: 10))
+                            .overlay(RoundedRectangle(cornerRadius: 10)
+                                .stroke(skin == rocketSkin ? cyan : .white.opacity(0.12), lineWidth: 1))
+                            .contentShape(RoundedRectangle(cornerRadius: 10))
                         }
-                        .buttonStyle(.bordered)
-                        .tint(rocketSkin == skin ? cyan : .gray)
-                        .disabled(skin == .blue && !blueRocketOwned && totalStardust < skin.purchasePrice)
+                        .buttonStyle(.plain)
+                        .disabled(!owned && totalStardust < skin.purchasePrice)
                         .accessibilityAddTraits(rocketSkin == skin ? .isSelected : [])
-                        .accessibilityHint(skin == .blue && !blueRocketOwned
+                        .accessibilityHint(!owned
                                            ? "Purchase for \(skin.purchasePrice) Stardust. Upgrades start at level one."
                                            : "Select this rocket")
                     }
@@ -569,14 +589,21 @@ struct ContentView: View {
         case (.blue, .hull): blueHullLevel
         case (.blue, .laser): blueLaserLevel
         case (.blue, .shield): blueShieldLevel
+        case (.pink, .hull): pinkHullLevel
+        case (.pink, .laser): pinkLaserLevel
+        case (.pink, .shield): pinkShieldLevel
         }
     }
 
     private func chooseRocket(_ skin: RocketSkin) {
-        if skin == .blue && !blueRocketOwned {
+        if !owns(skin) {
             guard totalStardust >= skin.purchasePrice else { return }
             totalStardust -= skin.purchasePrice
-            blueRocketOwned = true
+            switch skin {
+            case .classic: break
+            case .blue: blueRocketOwned = true
+            case .pink: pinkRocketOwned = true
+            }
             audio.play(.upgrade)
         }
         rocketSkinRaw = skin.rawValue
@@ -593,6 +620,9 @@ struct ContentView: View {
         case (.blue, .hull): blueHullLevel += 1
         case (.blue, .laser): blueLaserLevel += 1
         case (.blue, .shield): blueShieldLevel += 1
+        case (.pink, .hull): pinkHullLevel += 1
+        case (.pink, .laser): pinkLaserLevel += 1
+        case (.pink, .shield): pinkShieldLevel += 1
         }
         audio.play(.upgrade)
     }
@@ -602,7 +632,7 @@ struct ContentView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Turn the Crown or drag to steer. Reach your chosen planet in two minutes.")
                 Text("Reach Candy Planet to unlock Frozen Planet. Reach Frozen Planet to unlock Magma Planet.")
-                Text("Buy Blue Comet once in Rocket Lab. Upgrades belong to each rocket: a new rocket begins at Mk 1, and the Classic keeps its own upgrades.")
+                Text("Buy Blue Comet or Pink Comet once in Rocket Lab. Upgrades belong to each rocket: a new rocket begins at Mk 1, while the others keep their own upgrades.")
                 Text("LASER: always equipped. Fires automatically at destructible targets ahead. Its base recharge is 0.5 seconds; Rocket Lab upgrades make it faster. The laser icon flashes when a shot launches.")
                 Text("SHIELD: blocks one collision, then recharges. Its base recharge is 8 seconds; upgrades make it faster. Another hit while it recharges costs one heart. Firing never drains your shield.")
                 Text("The dotted rings fill as each system recharges. A full ring means it is ready; the icons flash when a shield blocks a hit or the laser fires.")
@@ -646,6 +676,10 @@ struct ContentView: View {
         blueHullLevel = 0
         blueLaserLevel = 0
         blueShieldLevel = 0
+        pinkRocketOwned = false
+        pinkHullLevel = 0
+        pinkLaserLevel = 0
+        pinkShieldLevel = 0
         bestCandyProgress = 0
         bestFrozenProgress = 0
         bestMagmaProgress = 0

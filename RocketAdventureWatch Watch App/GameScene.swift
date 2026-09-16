@@ -97,7 +97,7 @@ final class GameScene: SKScene {
         rocket.addChild(body)
 
         let flame = SKSpriteNode(imageNamed: rocketSkin.flame)
-        flame.size = rocketSkin == .blue ? CGSize(width: 11, height: 20) : CGSize(width: 9, height: 18)
+        flame.size = rocketSkin == .classic ? CGSize(width: 9, height: 18) : CGSize(width: 11, height: 20)
         flame.anchorPoint = CGPoint(x: 0.5, y: 1)
         flame.position.y = -body.size.height / 2 + 2
         flame.zPosition = -1
@@ -108,7 +108,7 @@ final class GameScene: SKScene {
         for name in rocketSkin.particles {
             let exhaust = SKEmitterNode()
             exhaust.particleTexture = SKTexture(imageNamed: name)
-            exhaust.particleBirthRate = rocketSkin == .blue ? 5 : 8
+            exhaust.particleBirthRate = rocketSkin == .classic ? 8 : 5
             exhaust.particleLifetime = 0.35
             exhaust.particleLifetimeRange = 0.1
             exhaust.particleSpeed = 35
