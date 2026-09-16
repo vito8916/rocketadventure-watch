@@ -339,7 +339,7 @@ struct ContentView: View {
     }
 
     private var results: some View {
-        ScrollView {
+        secondaryScreen {
             VStack(spacing: 8) {
                 if mission.arrived {
                     Text(mission.route.symbol).font(.system(size: 35))
@@ -386,8 +386,7 @@ struct ContentView: View {
                     .font(.system(size: 11)).foregroundStyle(cyan)
                 Button("All flight records") { scene = nil; screen = .stats }
                     .font(.system(size: 11)).foregroundStyle(cyan)
-                backButton
-            }.padding(.horizontal, 6)
+            }
         }
     }
 
@@ -411,7 +410,7 @@ struct ContentView: View {
     }
 
     private var stats: some View {
-        ScrollView {
+        secondaryScreen {
             VStack(spacing: 9) {
                 Text("FLIGHT RECORDS")
                     .font(.system(size: 17, weight: .black, design: .rounded))
@@ -440,8 +439,7 @@ struct ContentView: View {
                 Button("Reset scores") { showResetScores = true }
                     .font(.system(size: 11, weight: .semibold))
                     .tint(.red).buttonStyle(.bordered)
-                backButton
-            }.padding(.horizontal, 6)
+            }
         }
     }
 
@@ -458,7 +456,7 @@ struct ContentView: View {
     }
 
     private var lab: some View {
-        ScrollView {
+        secondaryScreen {
             VStack(spacing: 8) {
                 Text("ROCKET LAB")
                     .font(.system(size: 17, weight: .black, design: .rounded))
@@ -515,8 +513,7 @@ struct ContentView: View {
                     .padding(7)
                     .background(cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
                 }
-                backButton
-            }.padding(.horizontal, 6)
+            }
         }
     }
 
@@ -557,7 +554,7 @@ struct ContentView: View {
     }
 
     private var guide: some View {
-        ScrollView {
+        secondaryScreen {
             VStack(alignment: .leading, spacing: 12) {
                 Text("FLIGHT GUIDE").font(.system(size: 17, weight: .black, design: .rounded))
                 Text("Turn the Crown or drag to steer. Reach your chosen planet in two minutes.")
@@ -567,7 +564,7 @@ struct ContentView: View {
                 Text("SHIELD: blocks one collision, then recharges. Its base recharge is 8 seconds; upgrades make it faster. Another hit while it recharges costs one heart. Firing never drains your shield.")
                 Text("The dotted rings fill as each system recharges. READY means it can act; a countdown means it is recharging.")
                 Text("Avoid orange-rimmed rocks and lollipops: lasers cannot destroy them.")
-                Text("Candy has steady, slower hazards. Frozen ice drifts sideways. Magma debris moves faster, and destroyed rocks can split into shards. Every route grows tougher near the planet.")
+                Text("Candy starts fast and becomes dense. Frozen sends paired waves of drifting ice. Magma launches the fastest waves, and destroyed rocks often split into shards. Every route intensifies near the planet.")
                 Text("Earn Stardust by destroying obstacles, narrowly dodging them, and arriving safely.")
                 Toggle("Music", isOn: $musicEnabled).tint(cyan)
                 if musicEnabled {
@@ -582,17 +579,34 @@ struct ContentView: View {
                 Toggle("Haptics", isOn: $haptics).tint(cyan)
                 Text("BANK  ✦ \(totalStardust)").foregroundStyle(cyan)
                 if candyDiscovered { Text("Candy Planet discovered ✓").foregroundStyle(cyan) }
-                backButton
-            }.font(.system(size: 12)).padding(.horizontal, 6)
+            }.font(.system(size: 12))
         }
     }
 
-    private var backButton: some View {
-        Button("Back") {
+    private func secondaryScreen<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ZStack(alignment: .topLeading) {
+            ScrollView {
+                content()
+                    .padding(.horizontal, 6)
+                    .padding(.top, 32)
+            }
+            closeButton.padding(.leading, 6)
+        }
+    }
+
+    private var closeButton: some View {
+        Button {
             scene = nil
             screen = .menu
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 12, weight: .bold))
+                .frame(width: 30, height: 30)
+                .background(.gray.opacity(0.38), in: Circle())
+                .contentShape(Circle())
         }
-        .font(.system(size: 12))
+        .buttonStyle(.plain)
+        .accessibilityLabel("Close")
     }
 
     private func resetScores() {

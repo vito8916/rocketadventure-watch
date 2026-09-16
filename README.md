@@ -8,7 +8,7 @@ Open `RocketAdventureWatch.xcodeproj` in Xcode 27, select the **RocketAdventureW
 
 - Turn the Digital Crown or drag horizontally to steer. The laser fires automatically at destructible targets ahead.
 - The shield blocks one collision, then recharges. Another collision during its recharge costs a heart. Laser and shield recharge independently; their labeled dotted rings show READY or the remaining time.
-- Orange-rimmed obstacles cannot be destroyed. Candy has fewer, slower, steadier hazards; Frozen brings more ice that drifts sideways; Magma brings fast debris that can split into two shards when destroyed. Each route increases its pressure near the destination.
+- Orange-rimmed obstacles cannot be destroyed. Candy starts fast and grows dense; Frozen adds frequent paired waves that drift sideways; Magma has the shortest gaps, the fastest debris, and frequent fragments from destroyed rocks. Each route increases its pressure near the destination.
 - Destroy an obstacle for 3 Stardust, narrowly dodge one for 5, and arrive for a 100 Stardust bonus. Ended flights bank the Stardust earned.
 - Rocket Lab spends banked Stardust on more hearts, quicker laser recharge, or quicker shield recharge. Classic is owned from the start. Blue Comet costs 300 Stardust once, then can be selected freely. Each rocket has its own upgrade levels: Blue begins at Mk 1, while Classic keeps any upgrades already purchased.
 - Pause to resume or end a flight. Leaving the app pauses the mission until you resume.
@@ -26,7 +26,7 @@ Flight reports show distance, Stardust, shots fired, obstacles destroyed, near m
 - `GameAudio.swift`: welcome music, a song for each route, event sounds, saved mute and volume settings, and audio interruptions.
 - `Tests/main.swift`: executable checks for mission and difficulty rules.
 
-The supplied PNG rocket art is in `Assets.xcassets`, including 1x/2x/3x sizes for both rockets. Audio is in `Audio`: `welcome-song.mp3` for menus; `level-1-song.wav` for Candy, `level-2-song.mp3` for Frozen, and `level-3-song.wav` for Magma; `fire-sound.mp3`; and WAV effects for collision, shield block, obstacle explosion, upgrades, and confirmation. Each route song loops until the flight ends or pauses. The build uses copied assets and does not depend on the external `assets` folder. Original source files are unchanged.
+The supplied PNG rocket art is in `Assets.xcassets`, including 1x/2x/3x sizes for both rockets. `Icon.png` is flattened and resized to the required 1024×1024 watchOS app icon. Audio is in `Audio`: `welcome-song.mp3` for menus; `level-1-song.wav` for Candy, `level-2-song.mp3` for Frozen, and `level-3-song.wav` for Magma; `fire-sound.mp3`; and WAV effects for collision, shield block, obstacle explosion, upgrades, and confirmation. Each route song loops until the flight ends or pauses. The build uses copied assets and does not depend on the external `assets` folder. Original source files are unchanged.
 
 Music and effects have separate switches and volume sliders in Flight guide. Audio pauses when the app is inactive; interruptions pause the flight for manual resume.
 
@@ -52,6 +52,6 @@ xcodebuild -project RocketAdventureWatch.xcodeproj \
 
 Each phase starts from the preceding phase and has its own commit. `main` stays at the known playable baseline (`8e6046e`). The branch chain is:
 
-`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression` → `codex/route-music` → `codex/remove-oval-sky` → `codex/menu-navigation-scores` → `codex/difficulty-identities`.
+`main` → `codex/rocket-lab` → `codex/mission-variety` → `codex/progressive-difficulty` → `codex/visual-improvements` → `codex/audio-improvements` → `codex/results-statistics` → `codex/rocket-progression` → `codex/route-music` → `codex/remove-oval-sky` → `codex/menu-navigation-scores` → `codex/difficulty-identities` → `codex/challenge-close-icon`.
 
 Check out any earlier branch to return to that completed stage. The latest branch includes all changes.

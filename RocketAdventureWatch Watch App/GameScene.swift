@@ -178,7 +178,9 @@ final class GameScene: SKScene {
         }
         spawnClock -= dt
         if spawnClock <= 0 && mission.progress < 0.97 {
-            spawn()
+            let waveSize = Double.random(in: 0...1) <
+                Difficulty.waveChance(progress: mission.progress, route: mission.route) ? 2 : 1
+            for lane in 0..<waveSize { spawn(lane: lane, waveSize: waveSize) }
             spawnClock = Difficulty.spawnInterval(progress: mission.progress, route: mission.route)
                 * Double.random(in: 0.85...1.15)
         }
@@ -266,7 +268,7 @@ final class GameScene: SKScene {
         }
     }
 
-    private func spawn() {
+    private func spawn(lane: Int = 0, waveSize: Int = 1) {
         let isDestination = Double.random(in: 0...1) <
             Difficulty.themedChance(progress: mission.progress, route: mission.route)
         let kind = Double.random(in: 0...1) <
@@ -301,7 +303,15 @@ final class GameScene: SKScene {
             rock.lineWidth = 1.5
             node.addChild(rock)
         }
-        node.position = CGPoint(x: .random(in: 20...(size.width - 20)), y: size.height + 24)
+        let x: CGFloat
+        if waveSize == 1 {
+            x = .random(in: 20...(size.width - 20))
+        } else {
+            let laneWidth = (size.width - 40) / CGFloat(waveSize)
+            let laneStart = 20 + CGFloat(lane) * laneWidth
+            x = laneStart + laneWidth / 2 + .random(in: -laneWidth * 0.20...laneWidth * 0.20)
+        }
+        node.position = CGPoint(x: x, y: size.height + 24 + CGFloat(lane) * 10)
         node.run(.repeatForever(.rotate(byAngle: 1, duration: 2)))
         addChild(node)
         let drift: CGFloat

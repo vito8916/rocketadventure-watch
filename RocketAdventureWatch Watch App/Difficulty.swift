@@ -7,25 +7,25 @@ enum Difficulty {
     static func spawnInterval(progress: Double, route: MissionRoute) -> Double {
         let p = self.progress(progress)
         return switch route {
-        case .candy: 1.50 - p * 0.55
-        case .frozen: 1.28 - p * 0.52
-        case .magma: 1.15 - p * 0.52
+        case .candy: 1.18 - p * 0.48
+        case .frozen: 0.95 - p * 0.42
+        case .magma: 0.82 - p * 0.36
         }
     }
     static func obstacleSpeed(progress: Double, route: MissionRoute) -> Double {
         let p = self.progress(progress)
         return switch route {
-        case .candy: 42 + p * 26
-        case .frozen: 50 + p * 32
-        case .magma: 59 + p * 38
+        case .candy: 54 + p * 38
+        case .frozen: 68 + p * 46
+        case .magma: 82 + p * 52
         }
     }
     static func indestructibleChance(progress: Double, route: MissionRoute) -> Double {
         let p = self.progress(progress)
         return switch route {
-        case .candy: 0.07 + p * 0.12
-        case .frozen: 0.10 + p * 0.14
-        case .magma: 0.12 + p * 0.16
+        case .candy: 0.12 + p * 0.15
+        case .frozen: 0.16 + p * 0.17
+        case .magma: 0.18 + p * 0.18
         }
     }
     static func themedChance(progress: Double, route: MissionRoute) -> Double {
@@ -37,10 +37,18 @@ enum Difficulty {
         }
     }
     static func lateralDrift(progress: Double, route: MissionRoute) -> Double {
-        route == .frozen ? 26 + self.progress(progress) * 36 : 0
+        route == .frozen ? 38 + self.progress(progress) * 48 : 0
     }
     static func fragmentChance(progress: Double, route: MissionRoute) -> Double {
-        route == .magma ? 0.50 + self.progress(progress) * 0.35 : 0
+        route == .magma ? 0.65 + self.progress(progress) * 0.30 : 0
+    }
+    static func waveChance(progress: Double, route: MissionRoute) -> Double {
+        let p = self.progress(progress)
+        return switch route {
+        case .candy: 0.05 + p * 0.15
+        case .frozen: 0.22 + p * 0.28
+        case .magma: 0.30 + p * 0.35
+        }
     }
     static func field(progress: Double, route: MissionRoute) -> String {
         let p = self.progress(progress)

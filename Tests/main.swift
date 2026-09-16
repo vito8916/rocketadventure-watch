@@ -92,7 +92,7 @@ for p in [0.0, 0.5, 1.0] {
     assert(Difficulty.indestructibleChance(progress: p, route: .frozen) <
            Difficulty.indestructibleChance(progress: p, route: .magma))
 }
-assert(Difficulty.spawnInterval(progress: -1, route: .candy) == 1.50)
+assert(Difficulty.spawnInterval(progress: -1, route: .candy) == 1.18)
 assert(Difficulty.spawnInterval(progress: 2, route: .magma) ==
        Difficulty.spawnInterval(progress: 1, route: .magma))
 assert(Difficulty.spawnInterval(progress: 1, route: .candy) <
@@ -104,6 +104,10 @@ assert(Difficulty.lateralDrift(progress: 0.5, route: .magma) == 0)
 assert(Difficulty.fragmentChance(progress: 1, route: .magma) >
        Difficulty.fragmentChance(progress: 0, route: .magma))
 assert(Difficulty.fragmentChance(progress: 1, route: .candy) == 0)
+assert(Difficulty.waveChance(progress: 1, route: .magma) >
+       Difficulty.waveChance(progress: 1, route: .frozen))
+assert(Difficulty.waveChance(progress: 1, route: .frozen) >
+       Difficulty.waveChance(progress: 1, route: .candy))
 assert(Difficulty.field(progress: 0.8, route: .candy) == "INTENSE")
 assert(Difficulty.field(progress: 0.8, route: .frozen) == "STORM")
 assert(Difficulty.field(progress: 0.8, route: .magma) == "ERUPTION")
