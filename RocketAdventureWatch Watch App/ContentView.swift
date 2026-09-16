@@ -45,8 +45,8 @@ struct ContentView: View {
     @State private var crown = 0.0
     @FocusState private var steeringFocused: Bool
 
-    private enum Screen { case menu, flight, results }
-    private enum Destination: Hashable { case guide, lab, stats }
+    private enum Screen { case menu, flight }
+    private enum Destination: Hashable { case guide, lab, stats, results }
     private let cyan = Color(red: 0.35, green: 0.95, blue: 0.94)
     private var rocketSkin: RocketSkin {
         let selected = RocketSkin(rawValue: rocketSkinRaw) ?? .classic
@@ -63,7 +63,6 @@ struct ContentView: View {
                 switch screen {
                 case .menu: menu
                 case .flight: flight
-                case .results: results
                 }
             }
             .navigationDestination(for: Destination.self) { destination in
@@ -73,6 +72,7 @@ struct ContentView: View {
                     case .guide: guide
                     case .lab: lab
                     case .stats: stats
+                    case .results: results
                     }
                 }
             }
@@ -419,12 +419,19 @@ struct ContentView: View {
                     navigationPath.append(.stats)
                 }
                     .font(.system(size: 11)).foregroundStyle(cyan)
-                Button("Mission control") {
-                    scene = nil
-                    screen = .menu
-                }
+                Button("Choose mission", action: closeResults)
                 .font(.system(size: 11)).buttonStyle(.plain).foregroundStyle(.secondary)
             }.padding(.horizontal, 6)
+        }
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: closeResults) {
+                    Image(systemName: "xmark")
+                }
+                .accessibilityLabel("Close results")
+                .accessibilityHint("Return to mission selection")
+            }
         }
     }
 
@@ -677,6 +684,11 @@ struct ContentView: View {
         steeringFocused = false
     }
 
+    private func closeResults() {
+        scene = nil
+        navigationPath.removeAll()
+    }
+
     private func finish(_ result: Mission) {
         guard screen == .flight else { return }
         mission = result
@@ -699,7 +711,8 @@ struct ContentView: View {
         flightSecondsTotal += Int(result.elapsed.rounded())
         candyDiscovered = candyDiscovered || (result.arrived && result.route == .candy)
         frozenDiscovered = frozenDiscovered || (result.arrived && result.route == .frozen)
-        screen = .results
+        screen = .menu
+        navigationPath.append(.results)
     }
 }
 
