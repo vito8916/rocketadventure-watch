@@ -648,7 +648,7 @@ struct ContentView: View {
                 Text("LASER: always equipped. Fires automatically at destructible targets ahead. Its base recharge is 0.5 seconds; Rocket Lab upgrades make it faster. The laser icon flashes when a shot launches.")
                 Text("SHIELD: blocks one collision, then recharges. Its base recharge is 8 seconds; upgrades make it faster. Another hit while it recharges costs one heart. Firing never drains your shield.")
                 Text("The dotted rings fill as each system recharges. A full ring means it is ready; the icons flash when a shield blocks a hit or the laser fires.")
-                Text("Cracked obstacles break in one shot. Two plates mean two shots. Avoid the heavy obstacles with an orange rim: lasers cannot destroy them.")
+                Text("Cracked obstacles break in one shot. Two plates mean two shots. Dodge obstacles with a thick, bright outline. Lasers cannot destroy them.")
                 Text("Candy starts fast and becomes dense. Frozen sends paired waves of drifting ice. Magma launches the fastest waves, and destroyed rocks often split into shards. Every route intensifies near the planet.")
                 Text("Earn Stardust by destroying obstacles, narrowly dodging them, and arriving safely.")
                 Toggle("Music", isOn: $musicEnabled).tint(cyan)
