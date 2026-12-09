@@ -652,6 +652,11 @@ struct ContentView: View {
                 Toggle("Haptics", isOn: $haptics).tint(cyan)
                 Text("BANK  ✦ \(totalStardust)").foregroundStyle(cyan)
                 if candyDiscovered { Text("Candy Planet discovered ✓").foregroundStyle(cyan) }
+                if let privacyURL = URL(string: "https://rocketadventure.victoralvarado.dev/privacy"),
+                   let supportURL = URL(string: "https://rocketadventure.victoralvarado.dev/support") {
+                    Link("Privacy Policy", destination: privacyURL)
+                    Link("Support", destination: supportURL)
+                }
             }.font(.system(size: 12)).padding(.horizontal, 6)
         }
         .navigationTitle("Flight Guide")
