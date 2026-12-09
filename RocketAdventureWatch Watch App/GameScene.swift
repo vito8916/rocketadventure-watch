@@ -252,14 +252,17 @@ final class GameScene: SKScene {
     }
 
     private func spawn(lane: Int = 0, waveSize: Int = 1) {
-        let isDestination = Double.random(in: 0...1) <
-            Difficulty.themedChance(progress: mission.progress, route: mission.route)
+        let themeRoll = Double.random(in: 0...1)
+        let isDestination = themeRoll < Difficulty.themedChance(progress: mission.progress, route: mission.route)
+        // Show each route's art as soon as the flight leaves Earth orbit. The original roll still controls fragmentation.
+        let usesRouteArt = isDestination || (mission.progress >= 0.15 && themeRoll < 0.60)
         let kind: ObstacleKind = Double.random(in: 0...1) <
             Difficulty.indestructibleChance(progress: mission.progress, route: mission.route)
             ? .indestructible : (Bool.random() ? .fragile : .armored)
-        let family = isDestination ? mission.route.rawValue : "orbit"
-        let isSatellite = !isDestination && mission.progress < 0.14 && kind == .fragile
+        let family = usesRouteArt ? mission.route.rawValue : "orbit"
+        let isSatellite = !usesRouteArt && mission.progress < 0.14 && kind == .fragile
         let image = isSatellite ? "hazard-orbit-satellite" : kind.image(in: family)
+        let damagedImage = usesRouteArt ? "\(image)-damaged" : ObstacleKind.fragile.image(in: family)
         let node = obstacleSprite(image, radius: kind.radius)
         let x: CGFloat
         if waveSize == 1 {
@@ -285,7 +288,7 @@ final class GameScene: SKScene {
                                   speed: Difficulty.obstacleSpeed(progress: mission.progress, route: mission.route),
                                   fragmentsOnDestroy: isDestination && kind != .indestructible && mission.route == .magma &&
                                       Double.random(in: 0...1) < Difficulty.fragmentChance(progress: mission.progress, route: mission.route),
-                                  damagedTexture: kind == .armored ? obstacleTexture(ObstacleKind.fragile.image(in: family)) : nil))
+                                  damagedTexture: kind == .armored ? obstacleTexture(damagedImage) : nil))
     }
 
     private func obstacleTexture(_ image: String) -> SKTexture {
