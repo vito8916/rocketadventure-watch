@@ -7,6 +7,7 @@ A two-minute space flight built with SwiftUI and SpriteKit for watchOS 26. Start
 Open `RocketAdventureWatch.xcodeproj` in Xcode 27, select the **RocketAdventureWatch Watch App** scheme, and run on a watchOS 26 or newer Watch or simulator. A physical Watch needs a configured signing team.
 
 - Turn the Digital Crown or drag horizontally to steer. The laser fires automatically at destructible targets ahead.
+- Tap an unlocked planet on the main menu to start its flight. Locked planets show the destination you need to reach first.
 - The shield blocks one collision, then recharges. Another collision during its recharge costs a heart. Laser and shield recharge independently; their dotted rings fill toward readiness, with each system name below its icon.
 - Orange-rimmed obstacles cannot be destroyed. Candy starts fast and grows dense; Frozen adds frequent paired waves that drift sideways; Magma has the shortest gaps, the fastest debris, and frequent fragments from destroyed rocks. Each route increases its pressure near the destination.
 - Destroy an obstacle for 3 Stardust, narrowly dodge one for 5, and arrive for a 100 Stardust bonus. Ended flights bank the Stardust earned.

@@ -41,7 +41,6 @@ struct ContentView: View {
     @State private var audioInterrupted = false
     @State private var scene: GameScene?
     @State private var mission = Mission()
-    @State private var selectedRoute: MissionRoute = .candy
     @State private var screen: Screen = .menu
     @State private var navigationPath: [Destination] = []
     @State private var paused = false
@@ -140,27 +139,14 @@ struct ContentView: View {
     private var menu: some View {
         ScrollView {
             VStack(spacing: 7) {
-                Text("✦  SELECT MISSION  ✦")
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .tracking(1.5).foregroundStyle(cyan)
                 Text("ROCKET ADVENTURE")
                     .font(.system(size: 18, weight: .black, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.8)
-                HStack(spacing: 10) {
-                    planetArt("planet-earth", size: 26)
-                    Image(rocketSkin.image)
-                        .resizable().scaledToFit().frame(width: 18, height: 30)
-                        .accessibilityLabel("Your rocket")
-                    planetArt(selectedRoute.planetImage, size: 26)
-                }
-                Text("Earth → \(selectedRoute.title)")
-                    .font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
+                Text("Tap a planet to fly")
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 ForEach(MissionRoute.allCases, id: \.self) { route in
-                    explorationCard(route)
+                    missionButton(route)
                 }
-                Button(action: launch) {
-                    Label("Launch", systemImage: "paperplane.fill").fontWeight(.bold)
-                }.tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
                 NavigationLink(value: Destination.lab) {
                     HStack {
                         Text("Rocket Lab")
@@ -203,52 +189,42 @@ struct ContentView: View {
             .frame(width: size, height: size)
     }
 
-    private func explorationCard(_ route: MissionRoute) -> some View {
+    private func missionButton(_ route: MissionRoute) -> some View {
         let unlocked = isUnlocked(route)
-        let selected = selectedRoute == route
         return Button {
-            selectedRoute = route
-            audio.play(.confirm)
+            launch(route)
         } label: {
             HStack(spacing: 7) {
-                ZStack(alignment: .bottomTrailing) {
-                    planetArt(route.planetImage, size: 26)
-                        .opacity(unlocked ? 1 : 0.55)
-                    if !unlocked {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 8, weight: .semibold))
-                            .padding(2)
-                            .background(.black, in: Circle())
-                            .accessibilityHidden(true)
-                    }
-                }
+                planetArt(route.planetImage, size: 26)
+                    .opacity(unlocked ? 1 : 0.55)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("0\(route.stage)  \(route.title)")
+                    Text(route.title)
                         .font(.system(size: 11, weight: .bold, design: .rounded))
                         .foregroundStyle(unlocked ? .white : .gray)
                     Text(unlocked ? route.challenge : route.unlockHint)
                         .font(.system(size: 8, weight: .medium, design: .monospaced))
-                        .foregroundStyle(selected ? cyan : .secondary)
+                        .foregroundStyle(unlocked ? cyan : .secondary)
                 }
                 Spacer(minLength: 2)
-                if selected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 13)).foregroundStyle(cyan)
-                }
+                Image(systemName: unlocked ? "play.circle.fill" : "lock.fill")
+                    .font(.system(size: unlocked ? 19 : 12, weight: .semibold))
+                    .foregroundStyle(unlocked ? cyan : .gray)
+                    .frame(width: 20)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 9).padding(.vertical, 7)
             .frame(maxWidth: .infinity, minHeight: 47, alignment: .leading)
-            .background(selected ? cyan.opacity(0.14) : .white.opacity(0.05),
+            .background(unlocked ? cyan.opacity(0.14) : .white.opacity(0.05),
                         in: RoundedRectangle(cornerRadius: 11))
             .overlay(RoundedRectangle(cornerRadius: 11)
-                .stroke(selected ? cyan : .white.opacity(0.12), lineWidth: selected ? 1.5 : 1))
+                .stroke(unlocked ? cyan.opacity(0.7) : .white.opacity(0.12), lineWidth: 1))
             .contentShape(RoundedRectangle(cornerRadius: 11))
         }
         .buttonStyle(.plain)
         .disabled(!unlocked)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Exploration \(route.stage), \(route.title), \(unlocked ? (selected ? "selected" : "available") : "locked")")
-        .accessibilityHint(unlocked ? "Double tap to select" : route.unlockHint)
+        .accessibilityLabel(unlocked ? "Fly to \(route.title)" : "\(route.title), locked")
+        .accessibilityHint(unlocked ? route.challenge : route.unlockHint)
     }
 
     private var flight: some View {
@@ -439,13 +415,10 @@ struct ContentView: View {
                 Text("AUTO SHOTS  \(mission.shotsFired)  ·  FLIGHT  \(Int(mission.elapsed))s")
                     .font(.system(size: 8, weight: .medium, design: .monospaced))
                     .foregroundStyle(.secondary)
-                Button("Fly again", action: launch)
+                Button("Fly again") { launch(mission.route) }
                     .tint(cyan).buttonStyle(.borderedProminent).foregroundStyle(.black)
                 if mission.arrived, let next = mission.route.next {
-                    Button("Next: \(next.title)") {
-                        selectedRoute = next
-                        launch()
-                    }
+                    Button("Next: \(next.title)") { launch(next) }
                     .font(.system(size: 11, weight: .semibold))
                     .tint(cyan).buttonStyle(.bordered)
                 }
@@ -714,7 +687,6 @@ struct ContentView: View {
         flightSecondsTotal = 0
         // Do not import pre-reset records again when the home screen reappears.
         routeRecordMigrated = true
-        selectedRoute = .candy
         mission = Mission()
         scene = nil
         paused = false
@@ -732,14 +704,14 @@ struct ContentView: View {
                      audible: scenePhase == .active && !audioInterrupted && (screen != .flight || !paused))
     }
 
-    private func launch() {
-        guard isUnlocked(selectedRoute) else { return }
+    private func launch(_ route: MissionRoute) {
+        guard screen == .menu, isUnlocked(route) else { return }
         navigationPath.removeAll()
         audioInterrupted = false
         audio.play(.confirm)
-        audio.restartJourney(for: selectedRoute)
+        audio.restartJourney(for: route)
         let newScene = GameScene(size: CGSize(width: 198, height: 242))
-        newScene.mission = Mission(route: selectedRoute,
+        newScene.mission = Mission(route: route,
                                    hullLevel: level(for: .hull),
                                    laserLevel: level(for: .laser),
                                    shieldLevel: level(for: .shield))
