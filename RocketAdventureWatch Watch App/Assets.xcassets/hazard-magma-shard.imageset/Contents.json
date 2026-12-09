@@ -1,0 +1,8 @@
+{
+  "images": [
+    { "filename": "hazard-magma-shard@1x.png", "idiom": "universal", "scale": "1x" },
+    { "filename": "hazard-magma-shard@2x.png", "idiom": "universal", "scale": "2x" },
+    { "filename": "hazard-magma-shard@3x.png", "idiom": "universal", "scale": "3x" }
+  ],
+  "info": { "author": "xcode", "version": 1 }
+}

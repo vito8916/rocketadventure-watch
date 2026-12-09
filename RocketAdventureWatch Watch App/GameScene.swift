@@ -21,17 +21,35 @@ final class GameScene: SKScene {
     private var velocity: CGFloat = 0
     private var dragTarget: CGFloat?
     private var ready = false
-    private let earth = SKShapeNode(circleOfRadius: 75)
-    private let candyPlanet = SKShapeNode(circleOfRadius: 52)
+    private let earth = SKSpriteNode()
+    private let destinationPlanet = SKSpriteNode()
+    private var obstacleTextures: [String: SKTexture] = [:]
+
+    private enum ObstacleKind: String {
+        case fragile, armored, indestructible
+
+        var health: Int {
+            switch self {
+            case .fragile: 1
+            case .armored: 2
+            case .indestructible: -1
+            }
+        }
+
+        var radius: CGFloat { self == .indestructible ? 15 : 11 }
+
+        func image(in family: String) -> String { "hazard-\(family)-\(rawValue)" }
+    }
 
     private struct Obstacle {
-        let node: SKNode
+        let node: SKSpriteNode
         let radius: CGFloat
         var health: Int
         var drift: CGFloat
         let speed: CGFloat
         var checkedDodge = false
         var fragmentsOnDestroy = false
+        var damagedTexture: SKTexture? = nil
     }
 
     func prepare() {
@@ -49,47 +67,14 @@ final class GameScene: SKScene {
             addChild(star)
             stars.append(star)
         }
-        earth.fillColor = SKColor(red: 0.08, green: 0.4, blue: 0.75, alpha: 1)
-        earth.strokeColor = .cyan
-        earth.glowWidth = 4
+        earth.texture = SKTexture(imageNamed: "planet-earth")
+        earth.size = CGSize(width: 150, height: 150)
         earth.zPosition = -3
         addChild(earth)
-        for point in [CGPoint(x: -25, y: 25), CGPoint(x: 20, y: 45), CGPoint(x: 35, y: -10)] {
-            let land = SKShapeNode(ellipseOf: CGSize(width: 35, height: 22))
-            land.position = point
-            land.fillColor = .green
-            land.strokeColor = .clear
-            earth.addChild(land)
-        }
-        switch mission.route {
-        case .candy:
-            candyPlanet.fillColor = .magenta
-            candyPlanet.strokeColor = .purple
-        case .frozen:
-            candyPlanet.fillColor = .cyan
-            candyPlanet.strokeColor = .white
-        case .magma:
-            candyPlanet.fillColor = .orange
-            candyPlanet.strokeColor = .red
-        }
-        candyPlanet.glowWidth = 6
-        candyPlanet.zPosition = -3
-        let rings = SKShapeNode(ellipseOf: CGSize(width: 138, height: 32))
-        rings.strokeColor = mission.route == .candy ? .green : (mission.route == .frozen ? .white : .orange)
-        rings.lineWidth = 5
-        rings.zRotation = -.pi / 7
-        if mission.route == .candy {
-            candyPlanet.addChild(rings)
-        } else {
-            for point in [CGPoint(x: -25, y: 18), CGPoint(x: 19, y: 26), CGPoint(x: 8, y: -23)] {
-                let feature = SKShapeNode(circleOfRadius: mission.route == .frozen ? 11 : 7)
-                feature.position = point
-                feature.fillColor = mission.route == .frozen ? .white.withAlphaComponent(0.45) : .red
-                feature.strokeColor = .clear
-                candyPlanet.addChild(feature)
-            }
-        }
-        addChild(candyPlanet)
+        destinationPlanet.texture = SKTexture(imageNamed: mission.route.planetImage)
+        destinationPlanet.size = CGSize(width: 120, height: 120)
+        destinationPlanet.zPosition = -3
+        addChild(destinationPlanet)
         let rocketTexture = SKTexture(imageNamed: rocketSkin.image)
         let body = SKSpriteNode(texture: rocketTexture)
         let aspect = rocketTexture.size().height / max(1, rocketTexture.size().width)
@@ -140,13 +125,6 @@ final class GameScene: SKScene {
         }
     }
 
-    private func polygon(_ points: [CGPoint]) -> CGPath {
-        let path = CGMutablePath()
-        path.addLines(between: points)
-        path.closeSubpath()
-        return path
-    }
-
     func resetClock() { lastTime = 0; steering = 0; velocity = 0; dragTarget = nil }
     func drag(to fraction: CGFloat) { dragTarget = min(size.width - 19, max(19, fraction * size.width)) }
     func endDrag() { dragTarget = nil }
@@ -167,7 +145,7 @@ final class GameScene: SKScene {
             if star.position.y < 0 { star.position.y = size.height }
         }
         earth.position = CGPoint(x: size.width * 0.3, y: -45 - mission.progress * 650)
-        candyPlanet.position = CGPoint(x: size.width * 0.72, y: size.height + 75 - max(0, mission.progress - 0.65) * 300)
+        destinationPlanet.position = CGPoint(x: size.width * 0.72, y: size.height + 75 - max(0, mission.progress - 0.65) * 300)
         switch mission.route {
         case .candy:
             backgroundColor = SKColor(red: 0.025 + mission.progress * 0.12, green: 0.035, blue: 0.10 + mission.progress * 0.12, alpha: 1)
@@ -230,6 +208,11 @@ final class GameScene: SKScene {
                             }
                             node.removeFromParent()
                             mission.recordDestroy()
+                        } else if let damagedTexture = obstacles[i].damagedTexture {
+                            node.texture = damagedTexture
+                            node.color = .white
+                            node.colorBlendFactor = 0.65
+                            node.run(.colorize(withColorBlendFactor: 0, duration: 0.15))
                         }
                     }
                 }
@@ -271,38 +254,13 @@ final class GameScene: SKScene {
     private func spawn(lane: Int = 0, waveSize: Int = 1) {
         let isDestination = Double.random(in: 0...1) <
             Difficulty.themedChance(progress: mission.progress, route: mission.route)
-        let kind = Double.random(in: 0...1) <
+        let kind: ObstacleKind = Double.random(in: 0...1) <
             Difficulty.indestructibleChance(progress: mission.progress, route: mission.route)
-            ? 2 : Int.random(in: 0...1)
-        let radius: CGFloat = kind == 2 ? 15 : 11
-        let node = SKNode()
-        if isDestination || (mission.progress < 0.14 && kind == 0) {
-            let symbols: [String]
-            if !isDestination {
-                symbols = ["🛰️", "☄️", "🪨"]
-            } else {
-                switch mission.route {
-                case .candy: symbols = ["🍬", "🍩", "🍭"]
-                case .frozen: symbols = ["🧊", "💎", "❄️"]
-                case .magma: symbols = ["🔥", "🌋", "🪨"]
-                }
-            }
-            let label = SKLabelNode(text: symbols[kind])
-            label.fontSize = radius * 2
-            label.verticalAlignmentMode = .center
-            node.addChild(label)
-        } else {
-            let points = (0..<8).map { index -> CGPoint in
-                let angle = CGFloat(index) * .pi / 4
-                let r = radius * CGFloat.random(in: 0.75...1)
-                return CGPoint(x: cos(angle) * r, y: sin(angle) * r)
-            }
-            let rock = SKShapeNode(path: polygon(points))
-            rock.fillColor = kind == 2 ? .darkGray : SKColor(red: 0.42, green: 0.46, blue: 0.56, alpha: 1)
-            rock.strokeColor = kind == 2 ? .orange : .lightGray
-            rock.lineWidth = 1.5
-            node.addChild(rock)
-        }
+            ? .indestructible : (Bool.random() ? .fragile : .armored)
+        let family = isDestination ? mission.route.rawValue : "orbit"
+        let isSatellite = !isDestination && mission.progress < 0.14 && kind == .fragile
+        let image = isSatellite ? "hazard-orbit-satellite" : kind.image(in: family)
+        let node = obstacleSprite(image, radius: kind.radius)
         let x: CGFloat
         if waveSize == 1 {
             x = .random(in: 20...(size.width - 20))
@@ -322,18 +280,28 @@ final class GameScene: SKScene {
         } else {
             drift = 0
         }
-        obstacles.append(Obstacle(node: node, radius: radius, health: kind == 2 ? -1 : kind + 1,
+        obstacles.append(Obstacle(node: node, radius: kind.radius, health: kind.health,
                                   drift: drift,
                                   speed: Difficulty.obstacleSpeed(progress: mission.progress, route: mission.route),
-                                  fragmentsOnDestroy: isDestination && kind != 2 && mission.route == .magma &&
-                                      Double.random(in: 0...1) < Difficulty.fragmentChance(progress: mission.progress, route: mission.route)))
+                                  fragmentsOnDestroy: isDestination && kind != .indestructible && mission.route == .magma &&
+                                      Double.random(in: 0...1) < Difficulty.fragmentChance(progress: mission.progress, route: mission.route),
+                                  damagedTexture: kind == .armored ? obstacleTexture(ObstacleKind.fragile.image(in: family)) : nil))
+    }
+
+    private func obstacleTexture(_ image: String) -> SKTexture {
+        if let texture = obstacleTextures[image] { return texture }
+        let texture = SKTexture(imageNamed: image)
+        obstacleTextures[image] = texture
+        return texture
+    }
+
+    private func obstacleSprite(_ image: String, radius: CGFloat) -> SKSpriteNode {
+        SKSpriteNode(texture: obstacleTexture(image), size: CGSize(width: radius * 2, height: radius * 2))
     }
 
     private func spawnFragments(at point: CGPoint) {
         for side: CGFloat in [-1, 1] {
-            let shard = SKShapeNode(circleOfRadius: 5)
-            shard.fillColor = .orange
-            shard.strokeColor = .red
+            let shard = obstacleSprite("hazard-magma-shard", radius: 5)
             shard.position = point
             addChild(shard)
             obstacles.append(Obstacle(node: shard, radius: 5, health: 1, drift: side * 42,

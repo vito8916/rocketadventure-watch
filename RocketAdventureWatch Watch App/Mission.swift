@@ -23,13 +23,7 @@ enum MissionRoute: String, CaseIterable {
         case .magma: "EXTREME SHARD WAVES"
         }
     }
-    var symbol: String {
-        switch self {
-        case .candy: "🍭"
-        case .frozen: "❄️"
-        case .magma: "🌋"
-        }
-    }
+    var planetImage: String { "planet-\(rawValue)" }
     var next: MissionRoute? {
         switch self {
         case .candy: .frozen

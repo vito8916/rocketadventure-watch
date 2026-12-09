@@ -147,11 +147,11 @@ struct ContentView: View {
                     .font(.system(size: 18, weight: .black, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.8)
                 HStack(spacing: 10) {
-                    Text("🌎").font(.system(size: 21))
+                    planetArt("planet-earth", size: 26)
                     Image(rocketSkin.image)
                         .resizable().scaledToFit().frame(width: 18, height: 30)
                         .accessibilityLabel("Your rocket")
-                    Text(selectedRoute.symbol).font(.system(size: 21))
+                    planetArt(selectedRoute.planetImage, size: 26)
                 }
                 Text("Earth → \(selectedRoute.title)")
                     .font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
@@ -196,6 +196,13 @@ struct ContentView: View {
         }
     }
 
+    private func planetArt(_ name: String, size: CGFloat) -> some View {
+        Image(decorative: name)
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+    }
+
     private func explorationCard(_ route: MissionRoute) -> some View {
         let unlocked = isUnlocked(route)
         let selected = selectedRoute == route
@@ -204,8 +211,17 @@ struct ContentView: View {
             audio.play(.confirm)
         } label: {
             HStack(spacing: 7) {
-                Text(unlocked ? route.symbol : "🔒")
-                    .font(.system(size: 19)).frame(width: 26)
+                ZStack(alignment: .bottomTrailing) {
+                    planetArt(route.planetImage, size: 26)
+                        .opacity(unlocked ? 1 : 0.55)
+                    if !unlocked {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 8, weight: .semibold))
+                            .padding(2)
+                            .background(.black, in: Circle())
+                            .accessibilityHidden(true)
+                    }
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("0\(route.stage)  \(route.title)")
                         .font(.system(size: 11, weight: .bold, design: .rounded))
@@ -393,7 +409,7 @@ struct ContentView: View {
         ScrollView {
             VStack(spacing: 8) {
                 if mission.arrived {
-                    Text(mission.route.symbol).font(.system(size: 35))
+                    planetArt(mission.route.planetImage, size: 44)
                 } else {
                     Image(rocketSkin.image).resizable().scaledToFit().frame(height: 40)
                 }
@@ -500,8 +516,9 @@ struct ContentView: View {
     }
 
     private func recordRow(_ route: MissionRoute, _ progress: Double) -> some View {
-        HStack {
-            Text("\(route.symbol)  \(route.title)")
+        HStack(spacing: 5) {
+            planetArt(route.planetImage, size: 16)
+            Text(route.title)
             Spacer()
             Text("\(Int(progress * 100))%")
                 .monospacedDigit().foregroundStyle(cyan)
@@ -636,7 +653,7 @@ struct ContentView: View {
                 Text("LASER: always equipped. Fires automatically at destructible targets ahead. Its base recharge is 0.5 seconds; Rocket Lab upgrades make it faster. The laser icon flashes when a shot launches.")
                 Text("SHIELD: blocks one collision, then recharges. Its base recharge is 8 seconds; upgrades make it faster. Another hit while it recharges costs one heart. Firing never drains your shield.")
                 Text("The dotted rings fill as each system recharges. A full ring means it is ready; the icons flash when a shield blocks a hit or the laser fires.")
-                Text("Avoid orange-rimmed rocks and lollipops: lasers cannot destroy them.")
+                Text("Cracked obstacles break in one shot. Two plates mean two shots. Avoid the heavy obstacles with an orange rim: lasers cannot destroy them.")
                 Text("Candy starts fast and becomes dense. Frozen sends paired waves of drifting ice. Magma launches the fastest waves, and destroyed rocks often split into shards. Every route intensifies near the planet.")
                 Text("Earn Stardust by destroying obstacles, narrowly dodging them, and arriving safely.")
                 Toggle("Music", isOn: $musicEnabled).tint(cyan)
