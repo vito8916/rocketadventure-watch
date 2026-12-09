@@ -41,6 +41,7 @@ struct ContentView: View {
     @State private var audioInterrupted = false
     @State private var scene: GameScene?
     @State private var mission = Mission()
+    @State private var selectedMission: MissionRoute?
     @State private var screen: Screen = .menu
     @State private var navigationPath: [Destination] = []
     @State private var paused = false
@@ -64,6 +65,10 @@ struct ContentView: View {
     }
     private func isUnlocked(_ route: MissionRoute) -> Bool {
         route.isUnlocked(candyDiscovered: candyDiscovered, frozenDiscovered: frozenDiscovered)
+    }
+
+    private var needsMissionConfirmation: Bool {
+        MissionRoute.allCases.filter { isUnlocked($0) }.count > 1
     }
 
     var body: some View {
@@ -137,15 +142,28 @@ struct ContentView: View {
     }
 
     private var menu: some View {
+        ScrollViewReader { scroll in
+            missionMenu
+                .onChange(of: selectedMission) { _, route in
+                    guard let route else { return }
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        scroll.scrollTo(route, anchor: .bottom)
+                    }
+                }
+        }
+    }
+
+    private var missionMenu: some View {
         ScrollView {
             VStack(spacing: 7) {
                 Text("ROCKET ADVENTURE")
                     .font(.system(size: 18, weight: .black, design: .rounded))
                     .lineLimit(1).minimumScaleFactor(0.8)
-                Text("Tap a planet to fly")
+                Text(needsMissionConfirmation ? "Choose a planet" : "Tap a planet to fly")
                     .font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                 ForEach(MissionRoute.allCases, id: \.self) { route in
                     missionButton(route)
+                        .id(route)
                 }
                 NavigationLink(value: Destination.lab) {
                     HStack {
@@ -191,40 +209,68 @@ struct ContentView: View {
 
     private func missionButton(_ route: MissionRoute) -> some View {
         let unlocked = isUnlocked(route)
-        return Button {
-            launch(route)
-        } label: {
-            HStack(spacing: 7) {
-                planetArt(route.planetImage, size: 26)
-                    .opacity(unlocked ? 1 : 0.55)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(route.title)
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
-                        .foregroundStyle(unlocked ? .white : .gray)
-                    Text(unlocked ? route.challenge : route.unlockHint)
-                        .font(.system(size: 8, weight: .medium, design: .monospaced))
-                        .foregroundStyle(unlocked ? cyan : .secondary)
+        let selected = unlocked && needsMissionConfirmation && selectedMission == route
+        let launchesDirectly = unlocked && !needsMissionConfirmation
+        let symbol = unlocked ? (launchesDirectly ? "play.circle.fill" : (selected ? "checkmark.circle.fill" : "chevron.right")) : "lock.fill"
+        return VStack(spacing: 0) {
+            Button {
+                if launchesDirectly {
+                    launch(route)
+                } else {
+                    selectedMission = route
                 }
-                Spacer(minLength: 2)
-                Image(systemName: unlocked ? "play.circle.fill" : "lock.fill")
-                    .font(.system(size: unlocked ? 19 : 12, weight: .semibold))
-                    .foregroundStyle(unlocked ? cyan : .gray)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
+            } label: {
+                HStack(spacing: 7) {
+                    planetArt(route.planetImage, size: 26)
+                        .opacity(unlocked ? 1 : 0.55)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(route.title)
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .foregroundStyle(unlocked ? .white : .gray)
+                        Text(unlocked ? route.challenge : route.unlockHint)
+                            .font(.system(size: 8, weight: .medium, design: .monospaced))
+                            .foregroundStyle(unlocked ? cyan : .secondary)
+                    }
+                    Spacer(minLength: 2)
+                    Image(systemName: symbol)
+                        .font(.system(size: launchesDirectly || selected ? 19 : 12, weight: .semibold))
+                        .foregroundStyle(unlocked ? cyan : .gray)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 9).padding(.vertical, 7)
+                .frame(maxWidth: .infinity, minHeight: 47, alignment: .leading)
+                .contentShape(RoundedRectangle(cornerRadius: 11))
             }
-            .padding(.horizontal, 9).padding(.vertical, 7)
-            .frame(maxWidth: .infinity, minHeight: 47, alignment: .leading)
-            .background(unlocked ? cyan.opacity(0.14) : .white.opacity(0.05),
-                        in: RoundedRectangle(cornerRadius: 11))
-            .overlay(RoundedRectangle(cornerRadius: 11)
-                .stroke(unlocked ? cyan.opacity(0.7) : .white.opacity(0.12), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: 11))
+            .buttonStyle(.plain)
+            .disabled(!unlocked)
+            .accessibilityLabel(launchesDirectly ? "Fly to \(route.title)" : (unlocked ? route.title : "\(route.title), locked"))
+            .accessibilityHint(unlocked ? route.challenge : route.unlockHint)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+
+            if selected {
+                Button {
+                    launch(route)
+                } label: {
+                    Label("Play", systemImage: "play.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.black)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(cyan, in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(.plain)
+                .padding([.horizontal, .bottom], 7)
+                .accessibilityLabel("Play \(route.title)")
+            }
         }
-        .buttonStyle(.plain)
-        .disabled(!unlocked)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(unlocked ? "Fly to \(route.title)" : "\(route.title), locked")
-        .accessibilityHint(unlocked ? route.challenge : route.unlockHint)
+        .background(unlocked ? cyan.opacity(0.14) : .white.opacity(0.05),
+                    in: RoundedRectangle(cornerRadius: 11))
+        .overlay {
+            RoundedRectangle(cornerRadius: 11)
+                .strokeBorder(selected || launchesDirectly ? cyan.opacity(0.7) : .white.opacity(0.12), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
     }
 
     private var flight: some View {
@@ -687,6 +733,7 @@ struct ContentView: View {
         flightSecondsTotal = 0
         // Do not import pre-reset records again when the home screen reappears.
         routeRecordMigrated = true
+        selectedMission = nil
         mission = Mission()
         scene = nil
         paused = false
@@ -706,6 +753,7 @@ struct ContentView: View {
 
     private func launch(_ route: MissionRoute) {
         guard screen == .menu, isUnlocked(route) else { return }
+        selectedMission = nil
         navigationPath.removeAll()
         audioInterrupted = false
         audio.play(.confirm)
